@@ -25,5 +25,5 @@ Name "Pesalam" is crowded (English Pesalam etc.) — rename before launch.
 Do not claim board alignment until mapped class-by-class.
 ## Tech
 React Native Expo (browser/PWA + iOS/Android one codebase), GitHub Pages
-web deploy, Cloudflare Worker Sarvam proxy (key as secret, never in app/repo),
+web deploy, Firebase Functions Sarvam proxy in firebase/ (own project, key as secret, never in app/repo),
 Expo telemetry off, no EAS cloud build without owner approval.
