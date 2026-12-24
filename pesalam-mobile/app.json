@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "android": {
+      "package": "com.m2pnexus.pesalam",
+      "permissions": [
+        "RECORD_AUDIO"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.m2pnexus.pesalam",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Pesalam uses the microphone for Tamil speaking practice."
+      },
+      "supportsTablet": true
+    },
+    "name": "Pesalam",
+    "orientation": "portrait",
+    "plugins": [
+      "expo-av"
+    ],
+    "scheme": "pesalam",
+    "slug": "pesalam",
+    "userInterfaceStyle": "light",
+    "version": "0.1.0",
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "Pesalam — Speak Tamil"
+    },
+    "icon": "./assets/kili.webp",
+    "splash": {
+      "image": "./assets/kili.webp",
+      "backgroundColor": "#FFF6E3"
+    },
+    "experiments": {
+      "baseUrl": "/pesalam"
+    }
+  }
+}

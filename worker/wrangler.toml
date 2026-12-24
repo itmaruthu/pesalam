@@ -1,0 +1,6 @@
+name = "pesalam-api"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+# Set after GitHub Pages is live, e.g. ALLOWED_ORIGIN = "https://itmaruthu.github.io"
+# [vars]
+# ALLOWED_ORIGIN = "https://itmaruthu.github.io"
