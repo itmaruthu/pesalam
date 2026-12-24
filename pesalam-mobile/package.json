@@ -1,19 +1,19 @@
 {
   "dependencies": {
-    "@react-native-async-storage/async-storage": "latest",
-    "expo": "latest",
-    "expo-av": "latest",
-    "expo-speech": "latest",
-    "expo-status-bar": "latest",
-    "react": "latest",
-    "react-native": "latest",
-    "@expo/metro-runtime": "latest",
-    "react-dom": "latest",
-    "react-native-web": "latest"
+    "@expo/metro-runtime": "58.0.19",
+    "@react-native-async-storage/async-storage": "3.2.1",
+    "expo": "58.1.5",
+    "expo-av": "16.0.8",
+    "expo-speech": "58.0.4",
+    "expo-status-bar": "58.0.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-native": "0.89.1",
+    "react-native-web": "0.22.0"
   },
   "devDependencies": {
-    "@types/react": "latest",
-    "typescript": "latest"
+    "@types/react": "19.3.4",
+    "typescript": "7.1.2"
   },
   "main": "node_modules/expo/AppEntry.js",
   "name": "pesalam-mobile",
@@ -22,6 +22,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "start": "expo start",
+    "test": "node --experimental-strip-types --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
     "web": "expo start --web"
   },

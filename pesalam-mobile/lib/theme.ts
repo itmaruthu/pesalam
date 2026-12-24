@@ -1,0 +1,21 @@
+// Tamil Heritage Design System tokens (from DESIGN-TAMIL-HERITAGE.md)
+export const PALETTE = {
+  ivory: "#FFF6E3",
+  ivorySoft: "#FFF1D6",
+  ivoryMission: "#FBE8C8",
+  white: "#FFFFFF",
+  maroon: "#8E2434",
+  gold: "#E9A319",
+  goldBorder: "#EBD9B4",
+  leafGreen: "#2E7D4F",
+  leafBg: "#E3F2E6",
+  indigo: "#274C77",
+  indigoBg: "#E3ECF7",
+  bronze: "#B08D57",
+  ink: "#3B2A20",
+  inkMuted: "#6B5546",
+  navMuted: "#718078",
+  error: "#D92D20",
+  errorBg: "#FFECEC",
+  disabled: "#E5E5E5",
+} as const;

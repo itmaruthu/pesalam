@@ -2,7 +2,7 @@ name: Deploy Pesalam Web to GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ["pesalam-mobile/**", ".github/workflows/deploy-web.yml"]
+    paths: ["pesalam-mobile/**", "worker/**", "firebase/**", ".github/workflows/deploy-web.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,6 +25,15 @@ jobs:
           cache: npm
           cache-dependency-path: pesalam-mobile/package-lock.json
       - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Run unit tests
+        run: npm test
+      - name: Verify backend proxies
+        working-directory: .
+        run: |
+          node --check firebase/functions/index.js
+          node --experimental-strip-types --test worker/test/proxy.test.ts
       - name: Export Expo Web
         env:
           EXPO_NO_TELEMETRY: "1"
