@@ -64,7 +64,9 @@ function cors(req, res) {
   } else {
     const allowed = configured.split(",").map((o) => o.trim()).filter(Boolean);
     const origin = req.headers.origin;
-    if (origin && allowed.includes(origin)) {
+    const allowLocal = allowed.some((o) => /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(o));
+    const isLocalOrigin = origin && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+    if (origin && (allowed.includes(origin) || (allowLocal && isLocalOrigin))) {
       res.set("Access-Control-Allow-Origin", origin);
       res.set("Vary", "Origin");
     }
@@ -83,7 +85,7 @@ async function tts(req, res) {
     return res.status(400).json({ error: `text too long (max ${MAX_TEXT_CHARS} chars)` });
   }
   const safePace = typeof pace === "number" && pace >= 0.5 && pace <= 1.25 ? Number(pace.toFixed(2)) : 0.85;
-  const key = SARVAM_API_KEY.value();
+  const key = SARVAM_API_KEY.value().trim();
   let model = "", speaker = "";
   try { model = SARVAM_TTS_MODEL.value(); speaker = SARVAM_TTS_SPEAKER.value(); } catch {}
   const useBeta = Boolean(model && model !== "bulbul:v3" && speaker);
@@ -150,18 +152,39 @@ function stt(req, res) {
     if (tooLarge) return finishWith(413, { error: `audio too large (max ${MAX_AUDIO_BYTES} bytes)` });
     if (!chunks.length) return finishWith(400, { error: "file is required" });
     try {
+      const baseMime = String(mime || "").split(";")[0].trim().toLowerCase();
+      const safeMime =
+        !baseMime || baseMime === "application/octet-stream"
+          ? filename.endsWith(".m4a") || filename.endsWith(".mp4")
+            ? "audio/mp4"
+            : "audio/webm"
+          : baseMime === "video/webm"
+            ? "audio/webm"
+            : baseMime === "audio/x-m4a"
+              ? "audio/mp4"
+              : baseMime;
       const fd = new FormData();
-      fd.append("file", new Blob([Buffer.concat(chunks)], { type: mime }), filename);
+      fd.append("file", new Blob([Buffer.concat(chunks)], { type: safeMime }), filename);
       fd.append("model", "saaras:v4");
       fd.append("mode", "codemix");
       fd.append("language_code", "ta-IN");
       const r = await fetch("https://api.sarvam.ai/speech-to-text", {
         method: "POST",
-        headers: { "api-subscription-key": SARVAM_API_KEY.value() },
+        headers: { "api-subscription-key": SARVAM_API_KEY.value().trim() },
         body: fd,
         signal: AbortSignal.timeout(45_000),
       });
-      return finishWith(r.status, await r.json());
+      const raw = await r.text();
+      let parsed;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        parsed = { error: raw || `upstream status ${r.status}` };
+      }
+      if (!r.ok) {
+        console.error("sarvam stt failed", r.status, safeMime, filename, raw);
+      }
+      return finishWith(r.status, parsed);
     } catch (e) {
       console.error("stt error", e);
       return finishWith(502, { error: "speech recognition upstream error" });

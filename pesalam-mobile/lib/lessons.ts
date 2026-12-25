@@ -1,9 +1,17 @@
 import type { DialectMode } from "./progress";
 
+export type LetterIntro = {
+  char: string;
+  sound: string;
+  kind: string;
+};
+
 export type Phrase = {
   ta: string;
   roman: string;
   en: string;
+  letter?: LetterIntro;
+  wordTiles?: string[];
   formalTa?: string;
   formalRoman?: string;
   note?: string;
@@ -43,6 +51,184 @@ export function resolvePhraseRegister(
 }
 
 export const UNITS: Unit[] = [
+  {
+    id: "uyir-letters",
+    tinai: "Mullai",
+    title: "Step 1 · First Alphabets (Uyir)",
+    sub: "Start with 5 core vowels → learn 1 word each → build the word",
+    icon: "🔤",
+    phrases: [
+      {
+        ta: "அம்மா",
+        roman: "Amma",
+        en: "Mother",
+        letter: { char: "அ", sound: "a (as in America)", kind: "Uyir · Vowel 1" },
+        wordTiles: ["அ", "ம்", "மா"],
+        formalTa: "அம்மா",
+        formalRoman: "Amma",
+        note: "அ (a) starts அம்மா. The dot (்) over ம் stops the extra vowel!",
+        variants: ["amma"],
+      },
+      {
+        ta: "ஆமாம்",
+        roman: "Aamaam",
+        en: "Yes",
+        letter: { char: "ஆ", sound: "aa (long a, as in father)", kind: "Uyir · Vowel 2" },
+        wordTiles: ["ஆ", "மா", "ம்"],
+        formalTa: "ஆம்",
+        formalRoman: "Aam",
+        note: "ஆ stretches அ. Everyday spoken Tamil says ஆமாம்; written Tamil uses ஆம்.",
+        variants: ["ஆமா", "aama", "aamaam", "aam"],
+      },
+      {
+        ta: "இல்ல",
+        roman: "Illa",
+        en: "No / Not",
+        letter: { char: "இ", sound: "i (as in pin)", kind: "Uyir · Vowel 3" },
+        wordTiles: ["இ", "ல்", "ல"],
+        formalTa: "இல்லை",
+        formalRoman: "Illai",
+        note: "இ starts இல்ல (spoken) and இல்லை (written/formal).",
+        variants: ["இல்லை", "illa", "illai"],
+      },
+      {
+        ta: "உதவி",
+        roman: "Udhavi",
+        en: "Help",
+        letter: { char: "உ", sound: "u (as in put)", kind: "Uyir · Vowel 4" },
+        wordTiles: ["உ", "த", "வி"],
+        formalTa: "உதவி",
+        formalRoman: "Udhavi",
+        note: "உ (u) + த (dha) + வி (vi) = உதவி. Every syllable reads left to right!",
+        variants: ["udhavi", "udavi"],
+      },
+      {
+        ta: "என்ன",
+        roman: "Enna",
+        en: "What?",
+        letter: { char: "எ", sound: "e (as in pen)", kind: "Uyir · Vowel 7" },
+        wordTiles: ["எ", "ன்", "ன"],
+        formalTa: "என்ன",
+        formalRoman: "Enna",
+        note: "எ starts question words in Tamil: என்ன (what), எங்கே (where), எப்படி (how).",
+        variants: ["enna"],
+      },
+    ],
+  },
+  {
+    id: "word-builder-letters",
+    tinai: "Marutham",
+    title: "Step 2 · Everyday Letters & Words",
+    sub: "Meet key consonants (வ, ந, த, ப, ழ) and form essential words",
+    icon: "✍️",
+    phrases: [
+      {
+        ta: "வணக்கம்",
+        roman: "Vanakkam",
+        en: "Hello / Greetings",
+        letter: { char: "வ", sound: "va (as in water/v)", kind: "Uyirmei · Consonant + a" },
+        wordTiles: ["வ", "ண", "க்", "க", "ம்"],
+        formalTa: "வணக்கம்",
+        formalRoman: "Vanakkam",
+        note: "வ starts வணக்கம் — the warmest Tamil greeting for any time of day.",
+        variants: ["vanakkam", "vanakam"],
+      },
+      {
+        ta: "நன்றி",
+        roman: "Nandri",
+        en: "Thank you",
+        letter: { char: "ந", sound: "na (soft dental n)", kind: "Uyirmei · Consonant + a" },
+        wordTiles: ["ந", "ன்", "றி"],
+        formalTa: "நன்றி",
+        formalRoman: "Nandri",
+        note: "Starts with dental ந and ends with ன் + றி = நன்றி.",
+        variants: ["nandri", "nanri"],
+      },
+      {
+        ta: "தண்ணி",
+        roman: "Thanni",
+        en: "Water",
+        letter: { char: "த", sound: "tha (soft th, as in bath)", kind: "Uyirmei · Consonant + a" },
+        wordTiles: ["த", "ண்", "ணி"],
+        formalTa: "தண்ணீர்",
+        formalRoman: "Thanneer",
+        note: "த (tha) + ண் (n) + ணி (ni) = தண்ணி (spoken) · தண்ணீர் (written).",
+        variants: ["தண்ணீர்", "thanni", "thanneer"],
+      },
+      {
+        ta: "பாட்டி",
+        roman: "Paatti",
+        en: "Grandma",
+        letter: { char: "பா", sound: "paa (ப + ா long vowel)", kind: "Uyirmei · Long aa" },
+        wordTiles: ["பா", "ட்", "டி"],
+        formalTa: "பாட்டி",
+        formalRoman: "Paatti",
+        note: "Adding ா turns ப (pa) into பா (paa) — now build பாட்டி!",
+        variants: ["paatti", "pati", "patti"],
+      },
+      {
+        ta: "தமிழ்",
+        roman: "Tamil",
+        en: "Tamil",
+        letter: { char: "ழ", sound: "zha (curl tongue gently back)", kind: "Special Tamil Letter" },
+        wordTiles: ["த", "மி", "ழ்"],
+        formalTa: "தமிழ்",
+        formalRoman: "Tamil",
+        note: "ழ (zha) is Tamil's signature sound — found in தமிழ் and பழம் (fruit).",
+        variants: ["tamil", "thamizh", "tamizh"],
+      },
+    ],
+  },
+  {
+    id: "first-combos",
+    tinai: "Poompuhar",
+    title: "Step 3 · Form Phrases from Your Words",
+    sub: "Snap your new single words together into real 2–3 word Tamil phrases",
+    icon: "🧩",
+    phrases: [
+      {
+        ta: "வணக்கம் அம்மா",
+        roman: "Vanakkam Amma",
+        en: "Hello, Mom",
+        formalTa: "வணக்கம் அம்மா",
+        formalRoman: "Vanakkam Amma",
+        note: "Combine வணக்கம் + அம்மா — two single words you just built!",
+      },
+      {
+        ta: "நன்றி அம்மா",
+        roman: "Nandri Amma",
+        en: "Thank you, Mom",
+        formalTa: "நன்றி அம்மா",
+        formalRoman: "Nandri Amma",
+        note: "Notice how Tamil joins words cleanly: நன்றி (thanks) + அம்மா (Mom).",
+      },
+      {
+        ta: "தண்ணி குடுங்க",
+        roman: "Thanni kudunga",
+        en: "Please give me water",
+        formalTa: "தண்ணீர் கொடுங்கள்",
+        formalRoman: "Thanneer kodungal",
+        note: "Take தண்ணி from Step 2 and add குடுங்க ('please give').",
+        variants: ["தண்ணீர் கொடுங்க", "thanni kodunga"],
+      },
+      {
+        ta: "என்ன பாட்டி?",
+        roman: "Enna Paatti?",
+        en: "What is it, Grandma?",
+        formalTa: "என்ன பாட்டி?",
+        formalRoman: "Enna Paatti?",
+        note: "என்ன (Step 1) + பாட்டி (Step 2) = natural everyday check-in!",
+      },
+      {
+        ta: "ஆமாம், தமிழ் தெரியும்",
+        roman: "Aamaam, Tamil theriyum",
+        en: "Yes, I know Tamil",
+        formalTa: "ஆம், தமிழ் தெரியும்",
+        formalRoman: "Aam, Tamil theriyum",
+        note: "Three words you own: ஆமாம் + தமிழ் + தெரியும் ('is known').",
+      },
+    ],
+  },
   {
     id: "call-paatti",
     tinai: "Mullai",
@@ -128,21 +314,20 @@ export const UNITS: Unit[] = [
         note: "In Tamil, feelings 'happen to me' — எனக்கு ('to me') + பசிக்குது ('it hungers').",
       },
       {
-        ta: "தண்ணி குடுங்க",
-        roman: "Thanni kudunga",
-        en: "Please give me water",
-        formalTa: "தண்ணீர் கொடுங்கள்",
-        formalRoman: "Thanneer kodungal",
+        ta: "தண்ணி இன்னும் கொஞ்சம் குடுங்க",
+        roman: "Thanni innum konjam kudunga",
+        en: "Please give a little more water",
+        formalTa: "தண்ணீர் சிறிது கொடுங்கள்",
+        formalRoman: "Thanneer siridhu kodungal",
         note: "Adding -ங்க (-nga) turns a request into a polite 'please'.",
-        variants: ["தண்ணீர் கொடுங்க", "thanni kodunga"],
       },
       {
-        ta: "நன்றி அம்மா",
-        roman: "Nandri Amma",
-        en: "Thank you, Mom",
-        formalTa: "நன்றி அம்மா",
-        formalRoman: "Nandri Amma",
-        note: "Remember ன் (dental/alveolar n) vs ண் — நன்றி ends with -ri.",
+        ta: "சாப்பாடு சூப்பர் அம்மா",
+        roman: "Saapadu super Amma",
+        en: "The food is super, Mom",
+        formalTa: "உணவு அருமை அம்மா",
+        formalRoman: "Unavu arumai Amma",
+        note: "Mixing English 'super' with Tamil சாப்பாடு is classic warm home Tamil!",
       },
     ],
   },

@@ -4,11 +4,15 @@ import { resolvePhraseRegister, UNITS } from "../lib/lessons.ts";
 import { EZHUTHU, MYSTERY } from "../lib/mystery.ts";
 import { evaluateSpeech } from "../lib/speechEval.ts";
 
-describe("Expanded Tamil curriculum, dialect bridge, and Ezhuthu", () => {
-  it("contains 7 units and 35 unique Tamil phrases across Sangam tinai landscapes", () => {
-    assert.equal(UNITS.length, 7);
+describe("Expanded Tamil curriculum, alphabets, dialect bridge, and Ezhuthu", () => {
+  it("starts with alphabet units and contains 10 units / 50 unique phrases", () => {
+    assert.equal(UNITS.length, 10);
+    assert.equal(UNITS[0].id, "uyir-letters");
+    assert.equal(UNITS[1].id, "word-builder-letters");
+    assert.equal(UNITS[2].id, "first-combos");
+
     const allPhrases = UNITS.flatMap((u) => u.phrases);
-    assert.equal(allPhrases.length, 35);
+    assert.equal(allPhrases.length, 50);
     const uniqueTa = new Set(allPhrases.map((p) => p.ta));
     assert.equal(uniqueTa.size, allPhrases.length);
 
@@ -17,11 +21,15 @@ describe("Expanded Tamil curriculum, dialect bridge, and Ezhuthu", () => {
       assert.ok(p.roman.trim().length > 0);
       assert.ok(p.en.trim().length > 0);
       assert.ok(p.note && p.note.trim().length > 0);
+      if (p.wordTiles) {
+        assert.equal(p.wordTiles.join(""), p.ta);
+      }
     }
   });
 
   it("resolves spoken vs formal register cleanly", () => {
-    const ph = UNITS[0].phrases[1]; // சாப்பிட்டீங்களா?
+    const callPaatti = UNITS.find((u) => u.id === "call-paatti")!;
+    const ph = callPaatti.phrases[1]; // சாப்பிட்டீங்களா?
     const spoken = resolvePhraseRegister(ph, "spoken");
     const formal = resolvePhraseRegister(ph, "formal");
     assert.equal(spoken.ta, "சாப்பிட்டீங்களா?");
@@ -30,7 +38,8 @@ describe("Expanded Tamil curriculum, dialect bridge, and Ezhuthu", () => {
   });
 
   it("evaluates spoken variants cleanly", () => {
-    const ph = UNITS[2].phrases[0]; // இது எவ்வளவு?
+    const market = UNITS.find((u) => u.id === "market-numbers")!;
+    const ph = market.phrases[0]; // இது எவ்வளவு?
     const res = evaluateSpeech("இது எவ்ளோ", ph);
     assert.equal(res.passed, true);
   });

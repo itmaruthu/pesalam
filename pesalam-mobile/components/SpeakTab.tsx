@@ -7,6 +7,7 @@ import { speakTamil, transcribeDetailed } from "../lib/api";
 import { evaluateSpeech, type SpeechEvaluation } from "../lib/speechEval";
 import { PALETTE } from "../lib/theme";
 import { KiliBanner } from "./KiliBanner";
+import { BouncyButton, ConfettiBurst, PulseRing } from "./MotionPrimitives";
 
 type Scenario = {
   id: string;
@@ -18,6 +19,8 @@ type Scenario = {
   suggestedReply: Phrase;
 };
 
+const byUnit = (id: string) => UNITS.find((u) => u.id === id) ?? UNITS[0];
+
 const SCENARIOS: Scenario[] = [
   {
     id: "paatti-check",
@@ -26,7 +29,7 @@ const SCENARIOS: Scenario[] = [
     promptTa: "எப்படி இருக்கே கண்ணா? சாப்பிட்டியா?",
     promptRoman: "Eppadi irukke kanna? Saapttiya?",
     promptEn: "How are you, dear? Have you eaten?",
-    suggestedReply: UNITS[0].phrases[2],
+    suggestedReply: byUnit("call-paatti").phrases[2],
   },
   {
     id: "amma-food",
@@ -35,7 +38,7 @@ const SCENARIOS: Scenario[] = [
     promptTa: "சாப்பாடு பிடிச்சிருக்கா?",
     promptRoman: "Saapadu pidichirukka?",
     promptEn: "Do you like the food?",
-    suggestedReply: UNITS[1].phrases[0],
+    suggestedReply: byUnit("dining-table").phrases[0],
   },
   {
     id: "ask-slow",
@@ -44,7 +47,7 @@ const SCENARIOS: Scenario[] = [
     promptTa: "ரொம்ப வேகமா பேசுறேனா?",
     promptRoman: "Romba vegama pesurena?",
     promptEn: "Am I speaking too fast?",
-    suggestedReply: UNITS[5].phrases[1],
+    suggestedReply: byUnit("palai-confidence").phrases[1],
   },
 ];
 
@@ -61,6 +64,7 @@ export function SpeakTab({ duePhrases, showRoman, dialect, onStartReview, onPrac
   const [isRecording, setIsRecording] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
   const [evaluation, setEvaluation] = useState<SpeechEvaluation | null>(null);
+  const [confettiKey, setConfettiKey] = useState(0);
   const recording = useRef<Audio.Recording | null>(null);
 
   const sc = SCENARIOS[scenarioIdx];
@@ -90,8 +94,9 @@ export function SpeakTab({ duePhrases, showRoman, dialect, onStartReview, onPrac
         variants: [...(sc.suggestedReply.variants ?? []), sc.suggestedReply.ta, sc.suggestedReply.roman],
       });
       setEvaluation(ev);
-      setStatusMsg(`Heard: “${ev.heard}” · Score ${ev.score}%`);
+      setStatusMsg(`Heard: “${ev.heard}” · ${ev.score}%`);
       if (ev.passed) {
+        setConfettiKey((k) => k + 1);
         onPracticeWin(sc.suggestedReply, ev.tier === "exact" ? "pass" : "close");
       }
       return;
@@ -117,21 +122,37 @@ export function SpeakTab({ duePhrases, showRoman, dialect, onStartReview, onPrac
   }
 
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: 110 }}>
-      <Text style={s.title}>Speak Studio</Text>
-      <Text style={s.sub}>Safe voice practice with Kili — speak Tamil or mix English naturally.</Text>
+    <ScrollView contentContainerStyle={{ paddingBottom: 115 }}>
+      <ConfettiBurst triggerKey={confettiKey} />
 
-      <KiliBanner line="Hear the family question first, then answer aloud in your own voice!" />
+      <Text style={s.title}>Speak Studio 🎙️</Text>
+      <Text style={s.sub}>Mini roleplay with family — Tamil, Tanglish, and accents all welcome.</Text>
+
+      <KiliBanner
+        mood={isRecording ? "listening" : evaluation?.passed ? "cheering" : "happy"}
+        line={
+          evaluation?.passed
+            ? "Paatti-approved reply! Try the next character tab!"
+            : "Tap Hear to listen to them, then tap the gold mic to answer back!"
+        }
+      />
 
       {duePhrases.length > 0 && (
         <View style={s.srsBanner}>
           <View style={{ flex: 1 }}>
-            <Text style={s.srsTitle}>🔁 {duePhrases.length} phrase{duePhrases.length > 1 ? "s" : ""} ready for review</Text>
-            <Text style={s.srsBody}>Quick spaced-repetition refresher keeps words fresh for calls.</Text>
+            <Text style={s.srsTitle}>
+              🔁 {duePhrases.length} phrase{duePhrases.length > 1 ? "s" : ""} due for memory boost
+            </Text>
+            <Text style={s.srsBody}>2-minute spaced review keeps words on the tip of your tongue.</Text>
           </View>
-          <Pressable style={s.srsBtn} onPress={onStartReview}>
+          <BouncyButton
+            onPress={onStartReview}
+            color={PALETTE.indigo}
+            lipColor={PALETTE.indigoDark}
+            style={{ paddingHorizontal: 14, paddingVertical: 10 }}
+          >
             <Text style={s.srsBtnText}>Review</Text>
-          </Pressable>
+          </BouncyButton>
         </View>
       )}
 
@@ -151,22 +172,40 @@ export function SpeakTab({ duePhrases, showRoman, dialect, onStartReview, onPrac
         ))}
       </View>
 
-      <View style={s.card}>
+      <View style={s.chatStage}>
         <Text style={s.kicker}>{sc.title}</Text>
-        <Text style={s.partnerAsk}>{sc.promptTa}</Text>
-        {showRoman && <Text style={s.roman}>{sc.promptRoman}</Text>}
-        <Text style={s.meaning}>{sc.promptEn}</Text>
-        <View style={s.audioRow}>
-          <Pressable style={[s.listenBtn, { flex: 1 }]} onPress={() => speakTamil(sc.promptTa)}>
-            <Text style={s.listenText}>🔊 Hear {sc.partner.split(" ")[1]}</Text>
-          </Pressable>
-          <Pressable style={s.slowBtn} onPress={() => speakTamil(sc.promptTa, { slow: true })}>
-            <Text style={s.slowText}>🐢 Slow</Text>
-          </Pressable>
+
+        {/* Incoming bubble from family member */}
+        <View style={s.incomingBubble}>
+          <Text style={s.bubbleSpeaker}>{sc.partner} says:</Text>
+          <Text style={s.partnerAsk}>{sc.promptTa}</Text>
+          {showRoman && <Text style={s.roman}>{sc.promptRoman}</Text>}
+          <Text style={s.meaning}>{sc.promptEn}</Text>
+          <View style={s.audioRow}>
+            <View style={{ flex: 1 }}>
+              <BouncyButton
+                onPress={() => speakTamil(sc.promptTa)}
+                color={PALETTE.indigo}
+                lipColor={PALETTE.indigoDark}
+                style={{ paddingVertical: 10 }}
+              >
+                <Text style={s.listenText}>🔊 Hear {sc.partner.split(" ")[1]}</Text>
+              </BouncyButton>
+            </View>
+            <BouncyButton
+              onPress={() => speakTamil(sc.promptTa, { slow: true })}
+              color={PALETTE.ivoryMission}
+              lipColor={PALETTE.goldDark}
+              style={{ paddingVertical: 10, paddingHorizontal: 12 }}
+            >
+              <Text style={s.slowText}>🐢 Slow</Text>
+            </BouncyButton>
+          </View>
         </View>
 
-        <View style={s.replyBox}>
-          <Text style={s.replyKicker}>Try replying:</Text>
+        {/* Outgoing reply card */}
+        <View style={s.outgoingBubble}>
+          <Text style={s.replyKicker}>Your reply:</Text>
           <Text style={s.replyTa}>{replyReg.ta}</Text>
           {showRoman && <Text style={s.roman}>{replyReg.roman}</Text>}
           <Text style={s.meaning}>{sc.suggestedReply.en}</Text>
@@ -174,18 +213,24 @@ export function SpeakTab({ duePhrases, showRoman, dialect, onStartReview, onPrac
             style={s.modelBtn}
             onPress={() => speakTamil(replyReg.ta, { slow: true })}
           >
-            <Text style={s.modelBtnText}>🔊 Hear reply model</Text>
+            <Text style={s.modelBtnText}>🔊 Hear Kili model it slowly</Text>
           </Pressable>
         </View>
 
-        <Pressable style={[s.mic, isRecording && s.micRecording]} onPress={toggleMic}>
-          <Text style={{ fontSize: 38 }}>{isRecording ? "⏹️" : "🎙️"}</Text>
-        </Pressable>
+        <View style={s.micWrap}>
+          <PulseRing active={isRecording} color={PALETTE.coral} size={90} />
+          <Pressable style={[s.mic, isRecording && s.micRecording]} onPress={toggleMic}>
+            <Text style={{ fontSize: 38 }}>{isRecording ? "⏹️" : "🎙️"}</Text>
+          </Pressable>
+        </View>
         <Text style={s.status}>{statusMsg || "Tap the mic and reply out loud."}</Text>
 
         {evaluation && (
           <View style={[s.resultBox, evaluation.passed ? s.resultGood : s.resultRetry]}>
-            <Text style={s.resultText}>{evaluation.feedback}</Text>
+            <Text style={s.resultText}>
+              {evaluation.passed ? "🎉 " : "🦜 "}
+              {evaluation.feedback}
+            </Text>
           </View>
         )}
       </View>
@@ -202,6 +247,7 @@ const s = StyleSheet.create({
     gap: 12,
     backgroundColor: PALETTE.indigoBg,
     borderWidth: 2,
+    borderBottomWidth: 5,
     borderColor: PALETTE.indigo,
     borderRadius: 20,
     padding: 14,
@@ -209,69 +255,76 @@ const s = StyleSheet.create({
   },
   srsTitle: { fontWeight: "900", color: PALETTE.indigo },
   srsBody: { color: PALETTE.ink, fontSize: 13, marginTop: 2 },
-  srsBtn: { backgroundColor: PALETTE.indigo, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
   srsBtnText: { color: PALETTE.white, fontWeight: "900" },
-  tabsRow: { flexDirection: "row", gap: 8, marginVertical: 10 },
+  tabsRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginVertical: 10 },
   chip: {
     backgroundColor: PALETTE.white,
     borderWidth: 2,
+    borderBottomWidth: 4,
     borderColor: PALETTE.goldBorder,
     borderRadius: 999,
-    paddingHorizontal: 12,
+    paddingHorizontal: 13,
     paddingVertical: 8,
   },
-  chipActive: { backgroundColor: PALETTE.maroon, borderColor: PALETTE.maroon },
+  chipActive: { backgroundColor: PALETTE.maroon, borderColor: PALETTE.maroonDark },
   chipText: { fontWeight: "800", color: PALETTE.ink },
   chipTextActive: { color: PALETTE.white },
-  card: {
+  chatStage: {
     backgroundColor: PALETTE.white,
     borderWidth: 2,
+    borderBottomWidth: 6,
     borderColor: PALETTE.goldBorder,
-    borderRadius: 24,
+    borderRadius: 26,
     padding: 18,
   },
   kicker: { textTransform: "uppercase", fontSize: 12, fontWeight: "900", color: PALETTE.maroon },
-  partnerAsk: { fontSize: 24, fontWeight: "900", color: PALETTE.ink, marginTop: 8 },
+  incomingBubble: {
+    marginTop: 10,
+    backgroundColor: PALETTE.ivorySoft,
+    borderWidth: 2,
+    borderColor: PALETTE.goldBorder,
+    borderRadius: 20,
+    borderTopLeftRadius: 6,
+    padding: 14,
+    marginRight: 16,
+  },
+  bubbleSpeaker: { fontSize: 12, fontWeight: "900", color: PALETTE.indigo },
+  partnerAsk: { fontSize: 22, fontWeight: "900", color: PALETTE.ink, marginTop: 4 },
   roman: { color: PALETTE.inkMuted, fontWeight: "700", marginTop: 3 },
   meaning: { color: PALETTE.ink, marginTop: 4 },
   audioRow: { flexDirection: "row", gap: 10, marginTop: 12 },
-  listenBtn: { backgroundColor: PALETTE.indigo, borderRadius: 14, padding: 12, alignItems: "center" },
   listenText: { color: PALETTE.white, fontWeight: "900" },
-  slowBtn: {
-    backgroundColor: PALETTE.ivorySoft,
-    borderWidth: 2,
-    borderColor: PALETTE.gold,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    justifyContent: "center",
-  },
   slowText: { color: PALETTE.ink, fontWeight: "900" },
-  replyBox: {
-    marginTop: 16,
-    backgroundColor: PALETTE.ivory,
+  outgoingBubble: {
+    marginTop: 14,
+    marginLeft: 18,
+    backgroundColor: PALETTE.indigoBg,
     borderWidth: 2,
-    borderColor: PALETTE.goldBorder,
-    borderRadius: 18,
+    borderColor: PALETTE.indigo,
+    borderRadius: 20,
+    borderBottomRightRadius: 6,
     padding: 14,
   },
-  replyKicker: { fontSize: 12, fontWeight: "900", color: PALETTE.bronze, textTransform: "uppercase" },
-  replyTa: { fontSize: 22, fontWeight: "900", color: PALETTE.ink, marginTop: 4 },
+  replyKicker: { fontSize: 12, fontWeight: "900", color: PALETTE.indigo, textTransform: "uppercase" },
+  replyTa: { fontSize: 21, fontWeight: "900", color: PALETTE.ink, marginTop: 4 },
   modelBtn: { marginTop: 10, alignSelf: "flex-start" },
   modelBtnText: { color: PALETTE.indigo, fontWeight: "900" },
+  micWrap: { alignItems: "center", justifyContent: "center", marginVertical: 18 },
   mic: {
     width: 88,
     height: 88,
     borderRadius: 44,
     backgroundColor: PALETTE.gold,
+    borderWidth: 3,
+    borderBottomWidth: 6,
+    borderColor: PALETTE.goldDark,
     alignItems: "center",
     justifyContent: "center",
-    alignSelf: "center",
-    marginVertical: 18,
   },
-  micRecording: { backgroundColor: PALETTE.maroon },
+  micRecording: { backgroundColor: PALETTE.coral, borderColor: PALETTE.coralDark },
   status: { textAlign: "center", color: PALETTE.inkMuted, lineHeight: 20 },
-  resultBox: { marginTop: 12, borderRadius: 14, padding: 12 },
-  resultGood: { backgroundColor: PALETTE.leafBg },
-  resultRetry: { backgroundColor: PALETTE.ivorySoft },
+  resultBox: { marginTop: 12, borderRadius: 16, padding: 12, borderWidth: 2 },
+  resultGood: { backgroundColor: PALETTE.leafBg, borderColor: PALETTE.leafGreen },
+  resultRetry: { backgroundColor: PALETTE.ivorySoft, borderColor: PALETTE.gold },
   resultText: { fontWeight: "800", color: PALETTE.ink },
 });

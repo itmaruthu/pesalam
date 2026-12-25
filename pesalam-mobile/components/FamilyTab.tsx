@@ -5,6 +5,7 @@ import { speakTamil } from "../lib/api";
 import { localDateKey, type ProgressState } from "../lib/progress";
 import { PALETTE } from "../lib/theme";
 import { KiliBanner } from "./KiliBanner";
+import { BouncyButton, ConfettiBurst } from "./MotionPrimitives";
 
 type Props = {
   progress: ProgressState;
@@ -13,12 +14,17 @@ type Props = {
 
 export function FamilyTab({ progress, onCompleteMission }: Props) {
   const [note, setNote] = useState("");
+  const [usedLines, setUsedLines] = useState<string[]>([]);
+  const [confettiKey, setConfettiKey] = useState(0);
   const today = localDateKey();
   const doneToday = progress.familyMissions.completedDates.includes(today);
 
-  // Pick the first uncompleted unit, or fallback to Call Paatti.
   const activeUnit = UNITS.find((u) => !progress.doneUnits.includes(u.id)) ?? UNITS[0];
   const cheatSheet = activeUnit.phrases.slice(0, 3);
+
+  function toggleUsed(ta: string) {
+    setUsedLines((prev) => (prev.includes(ta) ? prev.filter((x) => x !== ta) : [...prev, ta]));
+  }
 
   async function shareCheatSheet() {
     const lines = cheatSheet
@@ -33,11 +39,20 @@ export function FamilyTab({ progress, onCompleteMission }: Props) {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: 110 }}>
-      <Text style={s.title}>Family Call Mission</Text>
-      <Text style={s.sub}>The real test isn't inside an app — it's saying 3 lines to Paatti or Amma.</Text>
+    <ScrollView contentContainerStyle={{ paddingBottom: 115 }}>
+      <ConfettiBurst triggerKey={confettiKey} />
 
-      <KiliBanner line="Keep this cheat sheet open during your Sunday call. Even one Tamil sentence counts!" />
+      <Text style={s.title}>Family Call Mission 📞</Text>
+      <Text style={s.sub}>The real scoreboard is Paatti’s smile—pick 1 line and use it on a call!</Text>
+
+      <KiliBanner
+        mood={usedLines.length > 0 || doneToday ? "proud" : "happy"}
+        line={
+          usedLines.length === 3
+            ? "All 3 lines used?! Legendary grandchild energy! 🏆"
+            : "Tap a line to tick it off during your call, or hit 🔊 for a quick reminder!"
+        }
+      />
 
       <View style={s.card}>
         <View style={s.headerRow}>
@@ -48,8 +63,16 @@ export function FamilyTab({ progress, onCompleteMission }: Props) {
         </View>
         {cheatSheet.map((p) => {
           const reg = resolvePhraseRegister(p, progress.prefs.dialect);
+          const ticked = usedLines.includes(p.ta);
           return (
-            <View key={p.ta} style={s.phraseRow}>
+            <Pressable
+              key={p.ta}
+              onPress={() => toggleUsed(p.ta)}
+              style={[s.phraseRow, ticked && s.phraseRowDone]}
+            >
+              <View style={[s.checkBox, ticked && s.checkBoxDone]}>
+                <Text style={s.checkText}>{ticked ? "✓" : ""}</Text>
+              </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.ta}>{reg.ta}</Text>
                 {progress.prefs.showRoman && <Text style={s.roman}>{reg.roman}</Text>}
@@ -58,7 +81,7 @@ export function FamilyTab({ progress, onCompleteMission }: Props) {
               <Pressable style={s.playPill} onPress={() => speakTamil(reg.ta, { slow: true })}>
                 <Text style={s.playText}>🔊</Text>
               </Pressable>
-            </View>
+            </Pressable>
           );
         })}
       </View>
@@ -66,31 +89,37 @@ export function FamilyTab({ progress, onCompleteMission }: Props) {
       <View style={s.missionBox}>
         <Text style={s.missionTitle}>📞 Log your real family call</Text>
         <Text style={s.body}>
-          Did you try one of these lines with family today? Log a quick memory to earn +25 XP and a streak freeze.
+          Spoke even one Tamil phrase with family today? Log it to earn +25 XP and a streak freeze ❄️
         </Text>
         <TextInput
           value={note}
           onChangeText={setNote}
-          placeholder="e.g., Asked Paatti 'Saaptingala?' and she smiled!"
+          placeholder="e.g., Asked Paatti 'Saaptingala?' and she laughed!"
           placeholderTextColor={PALETTE.inkMuted}
           style={s.input}
         />
-        <Pressable
-          style={[s.primary, doneToday && !note.trim() && s.primaryDone]}
-          onPress={() => {
-            onCompleteMission(note);
-            setNote("");
-          }}
-        >
-          <Text style={s.primaryText}>
-            {doneToday ? "Add another call note" : "I spoke Tamil with family today (+25 XP)"}
-          </Text>
-        </Pressable>
+        <View style={{ marginTop: 12 }}>
+          <BouncyButton
+            onPress={() => {
+              onCompleteMission(note);
+              setNote("");
+              setConfettiKey((k) => k + 1);
+            }}
+            color={doneToday ? PALETTE.leafGreen : PALETTE.maroon}
+            lipColor={doneToday ? PALETTE.leafDark : PALETTE.maroonDark}
+          >
+            <Text style={s.primaryText}>
+              {doneToday ? "Add another call memory ✨" : "I spoke Tamil with family today (+25 XP) 🎉"}
+            </Text>
+          </BouncyButton>
+        </View>
       </View>
 
       {progress.familyMissions.notes.length > 0 && (
         <View style={s.card}>
-          <Text style={s.kicker}>Call journal ({progress.familyMissions.completedDates.length} days)</Text>
+          <Text style={s.kicker}>
+            Call journal ({progress.familyMissions.completedDates.length} days)
+          </Text>
           {progress.familyMissions.notes.slice(0, 5).map((n, i) => (
             <Text key={`${n}-${i}`} style={s.journalItem}>
               🪔 {n}
@@ -108,8 +137,9 @@ const s = StyleSheet.create({
   card: {
     backgroundColor: PALETTE.white,
     borderWidth: 2,
+    borderBottomWidth: 5,
     borderColor: PALETTE.goldBorder,
-    borderRadius: 22,
+    borderRadius: 24,
     padding: 16,
     marginTop: 12,
   },
@@ -128,11 +158,27 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderTopColor: PALETTE.ivorySoft,
+    padding: 10,
+    marginTop: 8,
+    borderRadius: 16,
+    backgroundColor: PALETTE.ivory,
+    borderWidth: 1.5,
+    borderColor: PALETTE.goldBorder,
   },
-  ta: { fontSize: 20, fontWeight: "900", color: PALETTE.ink },
+  phraseRowDone: { backgroundColor: PALETTE.leafBg, borderColor: PALETTE.leafGreen },
+  checkBox: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: PALETTE.bronze,
+    backgroundColor: PALETTE.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checkBoxDone: { backgroundColor: PALETTE.leafGreen, borderColor: PALETTE.leafGreen },
+  checkText: { color: PALETTE.white, fontWeight: "900" },
+  ta: { fontSize: 19, fontWeight: "900", color: PALETTE.ink },
   roman: { color: PALETTE.inkMuted, fontWeight: "700" },
   en: { color: PALETTE.ink, marginTop: 2 },
   playPill: {
@@ -146,8 +192,9 @@ const s = StyleSheet.create({
     marginTop: 14,
     backgroundColor: PALETTE.ivoryMission,
     borderWidth: 2,
+    borderBottomWidth: 5,
     borderColor: PALETTE.gold,
-    borderRadius: 22,
+    borderRadius: 24,
     padding: 16,
   },
   missionTitle: { fontSize: 18, fontWeight: "900", color: PALETTE.maroon },
@@ -161,14 +208,6 @@ const s = StyleSheet.create({
     marginTop: 12,
     color: PALETTE.ink,
   },
-  primary: {
-    backgroundColor: PALETTE.maroon,
-    borderRadius: 16,
-    padding: 15,
-    alignItems: "center",
-    marginTop: 12,
-  },
-  primaryDone: { backgroundColor: PALETTE.leafGreen },
   primaryText: { color: PALETTE.white, fontWeight: "900" },
   journalItem: { color: PALETTE.ink, marginTop: 8, lineHeight: 20, fontWeight: "600" },
 });

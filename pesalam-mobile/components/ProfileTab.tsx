@@ -148,8 +148,9 @@ const s = StyleSheet.create({
   card: {
     backgroundColor: PALETTE.white,
     borderWidth: 2,
+    borderBottomWidth: 5,
     borderColor: PALETTE.goldBorder,
-    borderRadius: 22,
+    borderRadius: 24,
     padding: 16,
     marginTop: 14,
   },
@@ -184,13 +185,14 @@ const s = StyleSheet.create({
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     backgroundColor: PALETTE.ivory,
-    borderWidth: 1.5,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     borderColor: PALETTE.goldBorder,
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  chipActive: { backgroundColor: PALETTE.maroon, borderColor: PALETTE.maroon },
+  chipActive: { backgroundColor: PALETTE.maroon, borderColor: PALETTE.maroonDark },
   chipText: { fontWeight: "800", color: PALETTE.ink, fontSize: 13 },
   chipTextActive: { color: PALETTE.white },
   resetBtn: {

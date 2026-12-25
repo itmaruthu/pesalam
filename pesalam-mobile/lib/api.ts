@@ -3,6 +3,10 @@ import { Audio } from "expo-av";
 
 const API = (process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 
+export function getApiBaseUrl(): string {
+  return API;
+}
+
 let activeSound: Audio.Sound | null = null;
 const ttsMemoryCache = new Map<string, string>(); // `${text}|${pace}|${emotion}` -> base64 wav
 
@@ -98,10 +102,13 @@ export type TranscribeResult =
 export async function transcribeDetailed(uri: string): Promise<TranscribeResult> {
   const fd = new FormData();
   if (uri.startsWith("blob:") || uri.startsWith("data:")) {
-    // Web: expo-av hands back a blob: URI; FormData needs the actual Blob.
-    const blob = await (await fetch(uri)).blob();
-    const ext = blob.type.includes("mp4") || blob.type.includes("m4a") ? "m4a" : "webm";
-    fd.append("file", blob, `speech.${ext}`);
+    // Web: expo-av hands back a blob: URI; strip codec params (e.g. ;codecs=opus) for Sarvam.
+    const rawBlob = await (await fetch(uri)).blob();
+    const rawType = rawBlob.type.split(";")[0].trim().toLowerCase();
+    const isMp4 = rawType.includes("mp4") || rawType.includes("m4a");
+    const cleanType = isMp4 ? "audio/mp4" : "audio/webm";
+    const ext = isMp4 ? "m4a" : "webm";
+    fd.append("file", new Blob([rawBlob], { type: cleanType }), `speech.${ext}`);
   } else {
     // Native (iOS/Android): React Native FormData accepts a {uri,name,type} part.
     fd.append("file", { uri, name: "speech.m4a", type: "audio/m4a" } as unknown as Blob);
@@ -114,20 +121,39 @@ export async function transcribeDetailed(uri: string): Promise<TranscribeResult>
     if (r.status === 429) {
       return { ok: false, reason: "rate_limited", message: "Too many voice requests. Wait a moment and try again." };
     }
-    if (!r.ok) {
-      return { ok: false, reason: "error", message: "Voice service unavailable right now." };
+    const rawText = await r.text();
+    let j: { transcript?: string; error?: unknown; message?: unknown; detail?: unknown } = {};
+    try {
+      j = JSON.parse(rawText);
+    } catch {
+      // keep rawText fallback below
     }
-    const j = (await r.json()) as { transcript?: string };
+    if (!r.ok) {
+      const detail =
+        (typeof j.error === "string" && j.error) ||
+        (typeof j.message === "string" && j.message) ||
+        (typeof j.detail === "string" && j.detail) ||
+        rawText.slice(0, 120) ||
+        `HTTP ${r.status}`;
+      return {
+        ok: false,
+        reason: "error",
+        message: `Voice service error (${r.status}): ${detail}`,
+      };
+    }
     const transcript = (j.transcript ?? "").trim();
     if (!transcript) {
       return { ok: false, reason: "empty", message: "Did not catch any speech. Try speaking closer to the mic." };
     }
     return { ok: true, transcript };
   } catch {
+    const hint = API.includes("localhost:3000")
+      ? "EXPO_PUBLIC_API_URL is not set (falling back to localhost:3000)."
+      : `Could not reach ${API} (check connection or CORS ALLOWED_ORIGIN).`;
     return {
       ok: false,
       reason: "offline",
-      message: "Voice backend unreachable — check your connection or API URL.",
+      message: `Voice backend unreachable — ${hint}`,
     };
   } finally {
     clearTimeout(timer);

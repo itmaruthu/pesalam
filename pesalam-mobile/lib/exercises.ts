@@ -1,14 +1,16 @@
 import type { Phrase, Unit } from "./lessons";
 
-export type ExerciseType = "learn" | "meaning" | "listen" | "build" | "speak";
+export type ExerciseType = "letter" | "letter-quiz" | "learn" | "meaning" | "listen" | "build" | "speak";
 
 export type Exercise = {
   id: string;
   type: ExerciseType;
   ph: Phrase;
   options?: Phrase[];
+  letterChoices?: string[];
   tiles?: string[];
   targetTokens?: string[];
+  buildMode?: "word" | "sentence";
 };
 
 function deterministicShuffle<T>(items: T[], seedStr: string): T[] {
@@ -25,10 +27,59 @@ function deterministicShuffle<T>(items: T[], seedStr: string): T[] {
   return arr;
 }
 
-/** Builds a focused 5-step exercise sequence for a specific phrase node within a unit. */
+/**
+ * Builds a focused exercise sequence for a specific node:
+ * - Alphabet nodes (with `ph.letter` & `ph.wordTiles`):
+ *   letter -> letter-quiz -> learn (single word + meaning) -> build (form word from letters) -> speak
+ * - Phrase nodes:
+ *   learn -> meaning -> listen -> build (form phrase from words) -> speak
+ */
 export function buildNodeExercises(unit: Unit, phraseIndex: number, allUnits: Unit[] = [unit]): Exercise[] {
   const target = unit.phrases[phraseIndex] ?? unit.phrases[0];
   if (!target) return [];
+
+  if (target.letter) {
+    const unitLetters = unit.phrases
+      .map((p) => p.letter?.char)
+      .filter((c): c is string => Boolean(c) && c !== target.letter?.char);
+    const fallbackLetters = ["அ", "ஆ", "இ", "எ", "வ", "த", "ந", "ழ"].filter(
+      (c) => c !== target.letter?.char && !unitLetters.includes(c)
+    );
+    const letterPool = [...unitLetters, ...fallbackLetters].slice(0, 3);
+    const letterChoices = deterministicShuffle(
+      [target.letter.char, ...letterPool],
+      `lq:${unit.id}:${phraseIndex}`
+    );
+
+    const exercises: Exercise[] = [
+      { id: `${unit.id}-${phraseIndex}-letter`, type: "letter", ph: target },
+      {
+        id: `${unit.id}-${phraseIndex}-letter-quiz`,
+        type: "letter-quiz",
+        ph: target,
+        letterChoices,
+      },
+      { id: `${unit.id}-${phraseIndex}-learn`, type: "learn", ph: target },
+    ];
+
+    if (target.wordTiles && target.wordTiles.length >= 2) {
+      let tiles = deterministicShuffle(target.wordTiles, `wtiles:${target.ta}`);
+      if (tiles.join("") === target.wordTiles.join("")) {
+        tiles = [...tiles.slice(1), tiles[0]];
+      }
+      exercises.push({
+        id: `${unit.id}-${phraseIndex}-build-word`,
+        type: "build",
+        buildMode: "word",
+        ph: target,
+        tiles,
+        targetTokens: target.wordTiles,
+      });
+    }
+
+    exercises.push({ id: `${unit.id}-${phraseIndex}-speak`, type: "speak", ph: target });
+    return exercises;
+  }
 
   const sameUnitOthers = unit.phrases.filter((p) => p.ta !== target.ta);
   const crossUnitOthers = allUnits
@@ -39,7 +90,6 @@ export function buildNodeExercises(unit: Unit, phraseIndex: number, allUnits: Un
 
   const targetTokens = target.ta.replace(/[?.,!]/g, "").split(/\s+/).filter(Boolean);
   let tiles = deterministicShuffle(targetTokens, `tiles:${target.ta}`);
-  // Ensure multi-word phrases don't start already solved when shuffling.
   if (targetTokens.length > 1 && tiles.join(" ") === targetTokens.join(" ")) {
     tiles = [...tiles.slice(1), tiles[0]];
   }
@@ -54,6 +104,7 @@ export function buildNodeExercises(unit: Unit, phraseIndex: number, allUnits: Un
     exercises.push({
       id: `${unit.id}-${phraseIndex}-build`,
       type: "build",
+      buildMode: "sentence",
       ph: target,
       tiles,
       targetTokens,
