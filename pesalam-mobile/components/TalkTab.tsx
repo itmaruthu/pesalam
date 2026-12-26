@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LESSON_FEE } from "../lib/bank";
+import { MISSIONS, SCROLLS, TWISTERS, type ChallengeId, type Challenges } from "../lib/challenges";
+import { Choice } from "./challenges/Parts";
 import { nextTalk, TALK_GROUPS, talkLines, TALKS, type Talk } from "../lib/talks";
 import { PALETTE } from "../lib/theme";
 import { SCENES } from "../lib/scenes";
@@ -9,10 +11,11 @@ import { Stage } from "./stage/Stage";
 import { BouncyButton } from "./MotionPrimitives";
 
 /** The conversation section: units by place, each with a guidebook and its lessons. */
-export function TalkTab({ done, due, showRoman, onTalk, onReview }: {
-  done: string[]; due: number; showRoman: boolean; onTalk: (talk: Talk) => void; onReview: () => void;
+export function TalkTab({ done, due, showRoman, challenges, onChallenge, onTalk, onReview }: {
+  done: string[]; due: number; showRoman: boolean; challenges: Challenges; onChallenge: (id: ChallengeId) => void; onTalk: (talk: Talk) => void; onReview: () => void;
 }) {
   const next = nextTalk(done);
+  const wins = (id: ChallengeId) => challenges.won.filter((w) => w.startsWith(`${id}:`)).length;
   const [guide, setGuide] = useState<string | null>(null);
   const book = TALK_GROUPS.find((g) => g.id === guide);
   return (
@@ -35,6 +38,14 @@ export function TalkTab({ done, due, showRoman, onTalk, onReview }: {
           </BouncyButton>
         </View>
       )}
+      <Text style={s.section}>Speaking challenges</Text>
+      <Text style={[s.sub, { marginBottom: 8 }]}>Free to play. No lines to repeat: use your own words.</Text>
+      <View style={{ gap: 8 }}>
+        <Choice icon="👵" title="Talk freely with Paatti" text="She answers whatever you say." right={`${wins("paatti")}/${MISSIONS.length}`} onPress={() => onChallenge("paatti")} />
+        <Choice icon="🏃" title="Tongue-twister race" text="Say it fast. Every word makes you run." right={`${wins("race")}/${TWISTERS.length}`} onPress={() => onChallenge("race")} />
+        <Choice icon="🦜" title="Kili’s secret message" text="Turn English into Tamil and see what they understood." right={`${wins("secret")}/${SCROLLS.length}`} onPress={() => onChallenge("secret")} />
+      </View>
+      <Text style={s.section}>Conversations</Text>
       {TALK_GROUPS.map((g, n) => (
         <View key={g.id} style={s.group}>
           <View style={s.head}>
@@ -73,6 +84,7 @@ export function TalkTab({ done, due, showRoman, onTalk, onReview }: {
 
 const s = StyleSheet.create({
   title: { fontSize: 23, fontWeight: "900", color: PALETTE.maroon, marginTop: 8 },
+  section: { fontSize: 20, fontWeight: "900", color: PALETTE.maroon, marginTop: 20 },
   sub: { color: PALETTE.inkMuted, lineHeight: 20, marginTop: 4 },
   next: { backgroundColor: PALETTE.maroon, borderRadius: 24, borderBottomWidth: 6, borderColor: PALETTE.maroonDark, padding: 18, marginTop: 12 },
   nextLabel: { color: "#FFE5B4", fontSize: 12, fontWeight: "900", letterSpacing: 0.6 },

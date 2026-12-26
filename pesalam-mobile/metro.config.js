@@ -9,7 +9,7 @@ const inner = config.server.enhanceMiddleware;
 config.server.enhanceMiddleware = (middleware, server) => {
   const next = inner ? inner(middleware, server) : middleware;
   return (req, res, done) => {
-    if (!target || !/^\/api\/(tts|stt)$/.test(req.url)) return next(req, res, done);
+    if (!target || !/^\/api\/(tts|stt|chat|secret)$/.test(req.url)) return next(req, res, done);
     const headers = { "content-type": req.headers["content-type"] || "application/json" };
     if (req.headers["content-length"]) headers["content-length"] = req.headers["content-length"];
     const out = (target.startsWith("https") ? https : http).request(target + req.url, { method: req.method, headers }, (r) => {

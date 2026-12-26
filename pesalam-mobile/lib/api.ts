@@ -290,8 +290,8 @@ export type TranscribeResult =
   | { ok: true; transcript: string }
   | { ok: false; reason: "offline" | "rate_limited" | "empty" | "error"; message: string };
 
-/** Speak: upload recording to backend, Sarvam Saaras STT transcribes it. */
-export async function transcribeDetailed(uri: string | Blob, signal?: AbortSignal): Promise<TranscribeResult> {
+/** A recording as an upload the server accepts, on the web and on a phone. */
+async function clipForm(uri: string | Blob): Promise<FormData> {
   const fd = new FormData();
   if (typeof uri !== "string") {
     fd.append("file",uri,"command.wav");
@@ -306,6 +306,49 @@ export async function transcribeDetailed(uri: string | Blob, signal?: AbortSigna
   } else {
     fd.append("file", clipUpload(uri));
   }
+  return fd;
+}
+
+type Asked<T> = { ok: true; data: T } | { ok: false; message: string };
+/** One question to the challenge endpoints. Failures come back as a sentence the learner can act on. */
+async function askServer<T>(path: string, init: () => Promise<RequestInit> | RequestInit): Promise<Asked<T>> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 45_000);
+  try {
+    const r = await fetch(`${API}${path}`, { ...(await init()), signal: controller.signal });
+    if (r.ok) return { ok: true, data: (await r.json()) as T };
+    return { ok: false, message: r.status === 404 ? "This challenge is not switched on yet. The voice server needs its update."
+      : r.status === 429 ? "Too many voice requests. Wait a moment and try again."
+      : "Something went wrong on the way. Please say it again." };
+  } catch {
+    return { ok: false, message: "The voice server could not be reached. Check the internet connection." };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export type ChatLine = { who: "paatti" | "me"; text: string };
+export type ChatReply = { reply: { ta: string; roman: string; en: string }; goals: string[]; won: boolean; polite: boolean };
+/** Paatti answers whatever was said (Sarvam 105B), and the goals are judged (Sarvam Prism). */
+export const askPaatti = (mission: string, lines: ChatLine[], goals: string[]) =>
+  askServer<ChatReply>("/api/chat", () => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mission, lines, goals }) }));
+
+const clipWith = (uri: string, field: string, value: string) => async (): Promise<RequestInit> => {
+  const body = await clipForm(uri);
+  body.append(field, value);
+  return { method: "POST", body };
+};
+/** What was said, and when each word was said. */
+export const transcribeTimed = (uri: string) =>
+  askServer<{ transcript?: string; words?: { text: string; start: number | null; end: number | null }[] }>("/api/stt", clipWith(uri, "mode", "timed"));
+
+/** What was said, what it means in English, and how sure the judge is that it is the message. */
+export const sendSecret = (uri: string, message: string) =>
+  askServer<{ transcript: string; understood: string; match: number }>("/api/secret", clipWith(uri, "message", message));
+
+/** Speak: upload recording to backend, Sarvam Saaras STT transcribes it. */
+export async function transcribeDetailed(uri: string | Blob, signal?: AbortSignal): Promise<TranscribeResult> {
+  const fd = await clipForm(uri);
 
   const controller = new AbortController();
   const cancel = () => controller.abort();

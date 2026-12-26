@@ -39,6 +39,10 @@ import { soundLog } from "./lib/audio";
 import { SoundNotice } from "./components/SoundNotice";
 import { TalkTab } from "./components/TalkTab";
 import { TalkRunner } from "./components/TalkRunner";
+import { PaattiChat } from "./components/challenges/PaattiChat";
+import { TwisterRace } from "./components/challenges/TwisterRace";
+import { SecretMessage } from "./components/challenges/SecretMessage";
+import { chatsLeft, countChat, keepBest, type ChallengeId } from "./lib/challenges";
 import { nextTalk, talkNode, TALK_PHRASES, type Talk } from "./lib/talks";
 import { EXAMPLE_LIST } from "./lib/examples";
 import { BankTab } from "./components/BankTab";
@@ -60,6 +64,7 @@ type ActiveSession =
   | { kind: "node"; unit: Unit; phraseIdx: number; exercises: Exercise[]; reward?: number }
   | { kind: "scroll"; chapter: Chapter; replay: boolean }
   | { kind: "talk"; talk: Talk; replay: boolean }
+  | { kind: "challenge"; id: ChallengeId }
   | { kind: "review"; exercises: Exercise[] };
 
 const sandboxRun = typeof location !== "undefined" && location.search === "?adventure-test";
@@ -211,6 +216,16 @@ function PesalamApp() {
     setSession({ kind: "talk", talk, replay });
   }
 
+  /** The first win pays the lesson reward; later ones are practice. */
+  function winChallenge(id: string) {
+    setProgress((prev) => {
+      const day = localDateKey();
+      if (prev.challenges.won.includes(id)) return recordActivity(prev, 10, day);
+      const paid = rewardLesson(recordActivity(prev, 40, day), id, true, day);
+      return { ...paid, challenges: { ...paid.challenges, won: [...paid.challenges.won, id] } };
+    });
+  }
+
   function goOn() {
     if (!step) return setSession(null);
     if (step.kind === "scroll") return openScroll(step.chapter);
@@ -236,7 +251,7 @@ function PesalamApp() {
   }
 
   function handleFinishSession(earnedXp: number) {
-    if (!session || session.kind === "scroll" || session.kind === "talk") return;
+    if (!session || session.kind === "scroll" || session.kind === "talk" || session.kind === "challenge") return;
     const nowKey = localDateKey();
     if (session.kind === "node") {
       const nodeId = `${session.unit.id}:${session.phraseIdx}`;
@@ -320,6 +335,22 @@ function PesalamApp() {
     );
   }
 
+  if (session?.kind === "challenge") {
+    const { challenges, prefs } = progress;
+    const leave = () => setSession(null);
+    if (session.id === "paatti")
+      return <PaattiChat won={challenges.won} left={chatsLeft(challenges, today)} showRoman={prefs.showRoman} onExit={leave}
+        onStart={() => setProgress((prev) => ({ ...prev, challenges: countChat(prev.challenges, localDateKey()) }))}
+        onWin={(id) => winChallenge(`paatti:${id}`)} />;
+    if (session.id === "race")
+      return <TwisterRace best={challenges.best} showRoman={prefs.showRoman} onExit={leave}
+        onRun={(id, seconds) => {
+          if (seconds) setProgress((prev) => ({ ...prev, challenges: keepBest(prev.challenges, id, seconds) }));
+          winChallenge(`race:${id}`);
+        }} />;
+    return <SecretMessage won={challenges.won} showRoman={prefs.showRoman} onExit={leave} onWin={(id) => winChallenge(`secret:${id}`)} />;
+  }
+
   if (session) {
     const title =
       session.kind === "node"
@@ -396,7 +427,8 @@ function PesalamApp() {
         {tab === "bank" && <BankTab progress={progress} onBuy={(id) => setProgress((prev) => buy(prev, id, localDateKey()))} />}
 
         {tab === "speak" && (
-          <TalkTab done={progress.talks} due={duePhrases.length} showRoman={progress.prefs.showRoman} onTalk={startTalk} onReview={startReview} />
+          <TalkTab done={progress.talks} due={duePhrases.length} showRoman={progress.prefs.showRoman} onTalk={startTalk} onReview={startReview}
+            challenges={progress.challenges} onChallenge={(id) => { playSfx("tap"); setSession({ kind: "challenge", id }); }} />
         )}
 
         {tab === "family" && (

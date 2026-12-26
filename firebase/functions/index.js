@@ -1,4 +1,5 @@
 import { teacherPayload, teacherSpeech } from "./teacherVoice.js";
+import { hear, paattiChat, secretMessage } from "./speaking.js";
 // Pesalam Sarvam proxy on Firebase Functions (2nd gen).
 // Secrets (never in GitHub/app): firebase functions:secrets:set SARVAM_API_KEY
 // Optional Beta Testers secrets: SARVAM_TTS_MODEL, SARVAM_TTS_SPEAKER
@@ -129,7 +130,8 @@ async function tts(req, res) {
   return res.status(r.status).json(out);
 }
 
-function stt(req, res) {
+/** Answers with the uploaded recording once it has been checked. `use` gets the clip and the form's text fields. */
+function withClip(req, res, use) {
   const ct = String(req.headers["content-type"] || "");
   if (!ct.includes("multipart/form-data") || !req.rawBody) {
     return res.status(400).json({ error: "multipart/form-data audio upload is required" });
@@ -143,13 +145,15 @@ function stt(req, res) {
 
   const bb = Busboy({
     headers: req.headers,
-    limits: { files: 1, fileSize: MAX_AUDIO_BYTES },
+    limits: { files: 1, fileSize: MAX_AUDIO_BYTES, fields: 4, fieldSize: 500 },
   });
   const chunks = [];
+  const fields = {};
   let filename = "speech.webm";
   let mime = "audio/webm";
   let tooLarge = false;
 
+  bb.on("field", (name, value) => { fields[name] = value; });
   bb.on("file", (_name, file, info) => {
     filename = info.filename || filename;
     mime = info.mimeType || mime;
@@ -173,30 +177,11 @@ function stt(req, res) {
             : baseMime === "audio/x-m4a"
               ? "audio/mp4"
               : baseMime;
-      const fd = new FormData();
-      fd.append("file", new Blob([Buffer.concat(chunks)], { type: safeMime }), filename);
-      fd.append("model", "saaras:v4");
-      fd.append("mode", "codemix");
-      fd.append("language_code", "ta-IN");
-      const r = await fetch("https://api.sarvam.ai/speech-to-text", {
-        method: "POST",
-        headers: { "api-subscription-key": SARVAM_API_KEY.value().trim() },
-        body: fd,
-        signal: AbortSignal.timeout(45_000),
-      });
-      const raw = await r.text();
-      let parsed;
-      try {
-        parsed = JSON.parse(raw);
-      } catch {
-        parsed = { error: raw || `upstream status ${r.status}` };
-      }
-      if (!r.ok) {
-        console.error("sarvam stt failed", r.status, safeMime, filename, raw);
-      }
-      return finishWith(r.status, parsed);
+      const clip = { blob: new Blob([Buffer.concat(chunks)], { type: safeMime }), filename };
+      const { status, body } = await use(clip, fields, SARVAM_API_KEY.value().trim());
+      return finishWith(status, body);
     } catch (e) {
-      console.error("stt error", e);
+      console.error("speech error", e);
       return finishWith(502, { error: "speech recognition upstream error" });
     }
   });
@@ -218,7 +203,12 @@ export const api = onRequest(
     }
     try {
       if (req.path.endsWith("/api/tts") && req.method === "POST") return await tts(req, res);
-      if (req.path.endsWith("/api/stt") && req.method === "POST") return stt(req, res);
+      if (req.path.endsWith("/api/stt") && req.method === "POST") return withClip(req, res, (clip, f, key) => hear(clip, f.mode === "timed" ? "timed" : "codemix", key));
+      if (req.path.endsWith("/api/secret") && req.method === "POST") return withClip(req, res, (clip, f, key) => secretMessage(clip, f.message, key));
+      if (req.path.endsWith("/api/chat") && req.method === "POST") {
+        const { status, body } = await paattiChat(req.body, SARVAM_API_KEY.value().trim());
+        return res.status(status).json(body);
+      }
       return res.status(404).json({ error: "not found" });
     } catch (e) {
       console.error(e);

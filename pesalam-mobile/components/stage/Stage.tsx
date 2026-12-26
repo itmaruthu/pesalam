@@ -109,9 +109,9 @@ function Kili({ cheer }: { cheer: number }) {
 }
 
 /** The lesson happens on the road: every right answer walks the learner on and lights the next lamp. */
-export function Journey({ land, steps, step, wins, misses, doing, guest, guestDoes, speaking = null, mouth, height = 196, children }: {
+export function Journey({ land, steps, step, wins, misses, doing, guest, guestDoes, speaking = null, mouth, height = 196, pace = 1150, children }: {
   land: PlaceId; steps: number; step: number; wins: number; misses: number; doing: Doing; guest?: LookId; guestDoes?: Doing;
-  speaking?: "me" | "them" | null; mouth?: MouthLine; height?: number; children?: React.ReactNode;
+  speaking?: "me" | "them" | null; mouth?: MouthLine; height?: number; pace?: number; children?: React.ReactNode;
 }) {
   const [width, setWidth] = useState(0);
   const [walking, setWalking] = useState(false);
@@ -120,7 +120,7 @@ export function Journey({ land, steps, step, wins, misses, doing, guest, guestDo
   useEffect(() => {
     if (!step) return;
     setWalking(true);
-    Animated.timing(road, { toValue: -step * GAP, duration: 1150, easing: Easing.inOut(Easing.quad), useNativeDriver: native }).start(() => setWalking(false));
+    Animated.timing(road, { toValue: -step * GAP, duration: pace, easing: Easing.inOut(Easing.quad), useNativeDriver: native }).start(({ finished }) => finished && setWalking(false));
   }, [step]);
   useEffect(() => {
     if (!misses) return;

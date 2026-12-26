@@ -14,8 +14,8 @@ function blockedMessage() {
   return "The mic is blocked here. Allow the microphone for this page, or open it in Chrome or Safari, then tap the mic again.";
 }
 
-/** One tap records, a second tap (or 8 seconds) stops and hands over the clip. */
-export function useMic(onClip: (uri: string) => Promise<void>, onError: (message: string) => void) {
+/** One tap records, a second tap (or the time limit) stops and hands over the clip. */
+export function useMic(onClip: (uri: string) => Promise<void>, onError: (message: string) => void, maxMs = MAX_MS) {
   const [state, setState] = useState<MicState>("idle");
   const [clip, setClip] = useState<string | null>(null);
   const recording = useRef<Recorder | null>(null);
@@ -86,7 +86,7 @@ export function useMic(onClip: (uri: string) => Promise<void>, onError: (message
       }
       recording.current = rec;
       setState("recording");
-      timer.current = setTimeout(() => void stop(), MAX_MS);
+      timer.current = setTimeout(() => void stop(), maxMs);
     } catch {
       if (turn !== generation.current) return;
       setState("idle");

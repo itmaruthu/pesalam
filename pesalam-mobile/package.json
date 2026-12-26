@@ -17,6 +17,13 @@
     "@types/react": "19.3.4",
     "typescript": "7.1.2"
   },
+  "expo": {
+    "install": {
+      "exclude": [
+        "typescript"
+      ]
+    }
+  },
   "main": "node_modules/expo/AppEntry.js",
   "name": "pesalam-mobile",
   "private": true,
