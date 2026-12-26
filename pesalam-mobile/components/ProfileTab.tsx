@@ -2,16 +2,30 @@ import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { UNITS } from "../lib/lessons";
 import type { DialectMode, ProgressState, TrackFocus } from "../lib/progress";
+import type { Account } from "../lib/account";
+import { avatarChanges, SHOP } from "../lib/bank";
+import { HEROES } from "../lib/heroes";
+import { SoundCheck } from "./SoundNotice";
+import { HeroFace } from "./HeroFace";
+import { HeroPicker } from "./HeroPicker";
 import { PALETTE } from "../lib/theme";
 
 type Props = {
   progress: ProgressState;
+  account: Account;
+  onAvatar: (id: string) => void;
+  onLogOut: () => void;
   onUpdatePrefs: (patch: Partial<ProgressState["prefs"]>) => void;
   onResetProgress: () => void;
 };
 
-export function ProfileTab({ progress, onUpdatePrefs, onResetProgress }: Props) {
+export function ProfileTab({ progress, account, onAvatar, onLogOut, onUpdatePrefs, onResetProgress }: Props) {
   const [confirmReset, setConfirmReset] = useState(false);
+
+  const [picking, setPicking] = useState(false);
+  const hero = HEROES.find((h) => h.id === progress.avatar.id);
+  const changes = avatarChanges(progress);
+  const treasures = SHOP.filter((i) => progress.bank.owned.includes(i.id));
 
   const totalNodes = UNITS.reduce((sum, u) => sum + u.phrases.length, 0);
   const srsCount = Object.keys(progress.srs).length;
@@ -19,8 +33,19 @@ export function ProfileTab({ progress, onUpdatePrefs, onResetProgress }: Props) 
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 110 }}>
-      <Text style={s.title}>Your Tamil Journey</Text>
-      <Text style={s.sub}>Gopuram progress, daily goal, and study preferences.</Text>
+      <View style={[s.card, { alignItems: "center" }]}>
+        <HeroFace id={progress.avatar.id} size={112} />
+        <Text style={s.title}>{hero?.ta}</Text>
+        <Text style={[s.sub, { textAlign: "center" }]}>{hero?.name} · {hero?.who}</Text>
+        {treasures.length > 0 && <Text style={s.treasures} accessibilityLabel={`Treasures: ${treasures.map((t) => t.name).join(", ")}`}>{treasures.map((t) => t.icon).join(" ")}</Text>}
+        {changes > 0 ? (
+          <Pressable accessibilityRole="button" style={s.chip} onPress={() => setPicking(!picking)}>
+            <Text style={s.chipText}>{picking ? "Close" : `🎭 Change avatar · ${changes} left`}</Text>
+          </Pressable>
+        ) : <Text style={s.sub}>Complete a land to change your avatar.</Text>}
+        {picking && changes > 0 && <HeroPicker value={progress.avatar.id} scrolls={progress.scrolls} onPick={(id) => { onAvatar(id); setPicking(false); }} />}
+        <View style={{ alignSelf: "stretch" }}><SoundCheck /></View>
+      </View>
 
       <View style={s.card}>
         <Text style={s.kicker}>Today's goal ({progress.dailyXp}/{progress.prefs.dailyGoalXp} XP)</Text>
@@ -116,10 +141,14 @@ export function ProfileTab({ progress, onUpdatePrefs, onResetProgress }: Props) 
       </View>
 
       <View style={s.card}>
-        <Text style={s.kicker}>Data</Text>
+        <Text style={s.kicker}>Account</Text>
+        <Text style={s.sub}>{account.label}{account.uid ? " · saved online" : " · saved on this device only"}</Text>
+        <Pressable accessibilityRole="button" style={[s.chip, { alignSelf: "flex-start", marginTop: 10 }]} onPress={onLogOut}>
+          <Text style={s.chipText}>{account.id === "guest" ? "Log in with phone or email" : "Log out"}</Text>
+        </Pressable>
         {!confirmReset ? (
           <Pressable style={s.resetBtn} onPress={() => setConfirmReset(true)}>
-            <Text style={s.resetText}>Reset local progress</Text>
+            <Text style={s.resetText}>Reset my progress</Text>
           </Pressable>
         ) : (
           <View style={s.chipRow}>
@@ -144,6 +173,7 @@ export function ProfileTab({ progress, onUpdatePrefs, onResetProgress }: Props) 
 
 const s = StyleSheet.create({
   title: { fontSize: 26, fontWeight: "900", color: PALETTE.maroon, marginTop: 6 },
+  treasures: { fontSize: 26, marginVertical: 8, textAlign: "center" },
   sub: { color: PALETTE.inkMuted, marginTop: 4, lineHeight: 20 },
   card: {
     backgroundColor: PALETTE.white,

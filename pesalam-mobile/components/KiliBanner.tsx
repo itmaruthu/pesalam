@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { PALETTE } from "../lib/theme";
-import { FloatingBob } from "./MotionPrimitives";
+import { playSfx } from "../lib/sfx";
+import { FloatingBob, ReactionPop } from "./MotionPrimitives";
 
 export type KiliMood = "idle" | "happy" | "cheering" | "giggle" | "listening" | "proud";
 
@@ -28,40 +29,48 @@ export function KiliBanner({
   hint?: string;
 }) {
   const meta = MOOD_META[mood];
+  const [pokeKey, setPokeKey] = useState(0);
 
-  const content = (
-    <View style={s.row}>
-      <FloatingBob amplitude={mood === "cheering" ? 7 : 4} duration={mood === "cheering" ? 900 : 1700}>
-        <View style={s.avatarWrap}>
-          <Image
-            source={require("../assets/kili.webp")}
-            style={{
-              width: size,
-              height: size,
-              borderRadius: size / 2,
-              borderWidth: 3,
-              borderColor: meta.border,
-            }}
-          />
-          <View style={s.moodPill}>
-            <Text style={s.moodText}>{meta.badge}</Text>
-          </View>
+  const handlePress = () => {
+    playSfx("tap");
+    setPokeKey((k) => k + 1);
+    onPress?.();
+  };
+
+  return (
+    <Pressable onPress={handlePress}>
+      <View style={s.row}>
+        <ReactionPop triggerKey={pokeKey}>
+          <FloatingBob amplitude={mood === "cheering" ? 7 : 4} duration={mood === "cheering" ? 850 : 1600}>
+            <View style={s.avatarWrap}>
+              <Image
+                source={require("../assets/kili.webp")}
+                style={{
+                  width: size,
+                  height: size,
+                  borderRadius: size / 2,
+                  borderWidth: 3,
+                  borderColor: meta.border,
+                }}
+              />
+              <View style={s.moodPill}>
+                <Text style={s.moodText}>{meta.badge}</Text>
+              </View>
+            </View>
+          </FloatingBob>
+        </ReactionPop>
+
+        <View style={[s.bubble, { borderColor: meta.border, backgroundColor: meta.bg }]}>
+          <Text style={s.bubbleText}>{line}</Text>
+          {!!hint && <Text style={s.hintText}>{hint}</Text>}
         </View>
-      </FloatingBob>
-
-      <View style={[s.bubble, { borderColor: meta.border, backgroundColor: meta.bg }]}>
-        <Text style={s.bubbleText}>{line}</Text>
-        {!!hint && <Text style={s.hintText}>{hint}</Text>}
       </View>
-    </View>
+    </Pressable>
   );
-
-  if (!onPress) return content;
-  return <Pressable onPress={onPress}>{content}</Pressable>;
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 10 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 8 },
   avatarWrap: { position: "relative" },
   moodPill: {
     position: "absolute",

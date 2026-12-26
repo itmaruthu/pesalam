@@ -34,9 +34,9 @@ export const PALETTE = {
 export const TINAI_THEMES: Record<string, { bg: string; lip: string; badge: string }> = {
   Mullai: { bg: "#2B8A54", lip: "#1D613B", badge: "🌿" },
   Marutham: { bg: "#9E2135", lip: "#6E1322", badge: "🌾" },
-  Poompuhar: { bg: "#1B7A78", lip: "#105452", badge: "⛵" },
+  Keezhadi: { bg: "#1B7A78", lip: "#105452", badge: "🏺" },
   Kurinji: { bg: "#6F3D8A", lip: "#4B2660", badge: "⛰️" },
   Neythal: { bg: "#2A5487", lip: "#1A385C", badge: "🌊" },
-  Palai: { bg: "#D96B27", lip: "#A34912", badge: "🪔" },
+  Paalai: { bg: "#D96B27", lip: "#A34912", badge: "🏜️" },
   Sangam: { bg: "#8A5A12", lip: "#5E3B08", badge: "📜" },
 };

@@ -4,6 +4,7 @@ import {
   completeFamilyMission,
   completeNode,
   createInitialProgress,
+  earnSkill,
   getDuePhrases,
   migrateProgress,
   recordActivity,
@@ -63,6 +64,23 @@ describe("Progress, streaks, and SRS persistence", () => {
       "2026-12-25"
     );
     assert.deepEqual(due.map((d) => d.ta), ["தண்ணி குடுங்க"]);
+  });
+
+  it("counts one lesson as one review, however many exercises it has", () => {
+    let p = createInitialProgress();
+    for (let i = 0; i < 5; i++) p = updateSrs(p, "அம்மா", "pass", "2026-12-25");
+    assert.equal(p.srs["அம்மா"].nextReviewDate, "2026-12-26");
+    p = updateSrs(p, "அம்மா", "pass", "2026-12-26");
+    assert.equal(p.srs["அம்மா"].nextReviewDate, "2026-12-29");
+    p = updateSrs(p, "அம்மா", "miss", "2026-12-26");
+    assert.equal(p.srs["அம்மா"].nextReviewDate, "2026-12-26");
+  });
+
+  it("remembers speaking and writing once per phrase and loads older saves", () => {
+    let p = migrateProgress({ version: 2, xp: 10 });
+    assert.deepEqual(p.skills, { speak: [], write: [] });
+    p = earnSkill(earnSkill(p, "write", "அம்மா"), "write", "அம்மா");
+    assert.deepEqual(migrateProgress(JSON.parse(JSON.stringify(p))).skills, { speak: [], write: ["அம்மா"] });
   });
 
   it("completes individual nodes before marking a unit complete and awards family mission once per day", () => {

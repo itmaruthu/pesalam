@@ -16,7 +16,13 @@
     "name": "Pesalam",
     "orientation": "portrait",
     "plugins": [
-      "expo-av"
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Pesalam uses the microphone for Tamil speaking practice.",
+          "enableBackgroundPlayback": false
+        }
+      ]
     ],
     "scheme": "pesalam",
     "slug": "pesalam",

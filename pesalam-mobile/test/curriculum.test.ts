@@ -1,18 +1,18 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { resolvePhraseRegister, UNITS } from "../lib/lessons.ts";
-import { EZHUTHU, MYSTERY } from "../lib/mystery.ts";
+import { EZHUTHU } from "../lib/mystery.ts";
 import { evaluateSpeech } from "../lib/speechEval.ts";
 
 describe("Expanded Tamil curriculum, alphabets, dialect bridge, and Ezhuthu", () => {
-  it("starts with alphabet units and contains 10 units / 50 unique phrases", () => {
-    assert.equal(UNITS.length, 10);
+  it("starts with alphabet units and contains 15 units / 75 unique phrases", () => {
+    assert.equal(UNITS.length, 15);
     assert.equal(UNITS[0].id, "uyir-letters");
     assert.equal(UNITS[1].id, "word-builder-letters");
     assert.equal(UNITS[2].id, "first-combos");
 
     const allPhrases = UNITS.flatMap((u) => u.phrases);
-    assert.equal(allPhrases.length, 50);
+    assert.equal(allPhrases.length, 75);
     const uniqueTa = new Set(allPhrases.map((p) => p.ta));
     assert.equal(uniqueTa.size, allPhrases.length);
 
@@ -44,8 +44,7 @@ describe("Expanded Tamil curriculum, alphabets, dialect bridge, and Ezhuthu", ()
     assert.equal(res.passed, true);
   });
 
-  it("provides valid Ezhuthu questions with matching answer inside options and 6 Mystery stops", () => {
-    assert.equal(MYSTERY.length, 6);
+  it("provides valid Ezhuthu questions with matching answer inside options", () => {
     assert.equal(EZHUTHU.length, 12);
     for (const q of EZHUTHU) {
       assert.ok(q.options.includes(q.answer), `Answer missing from options in ${q.id}`);

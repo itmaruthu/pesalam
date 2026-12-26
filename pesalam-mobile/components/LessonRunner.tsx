@@ -1,17 +1,39 @@
+import { SentenceList } from "./GuideBook";
+import { MatchPairs } from "./MatchPairs";
+import {SpeechReaction} from "./SpeechReaction";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Audio } from "expo-av";
 import { resolvePhraseRegister, type Phrase } from "../lib/lessons";
 import type { Exercise } from "../lib/exercises";
-import type { DialectMode } from "../lib/progress";
-import { speakTamil, transcribeDetailed } from "../lib/api";
+import type { DialectMode, Skill } from "../lib/progress";
+import { writingWord } from "../lib/writing";
+import { WritePad, type WritingOutcome } from "./WritePad";
+import { playClip, transcribeDetailed } from "../lib/api";
+import type { LookId } from "../lib/cast";
+import { Journey, type Doing } from "./stage/Stage";
+import type { PlaceId } from "./stage/Places";
+import { useVoice } from "./stage/useVoice";
+import { useMic } from "../lib/useMic";
+import { PaattiCall, paattiEncourages, paattiPraises } from "./PaattiCall";
 import { evaluateSpeech, type SpeechEvaluation } from "../lib/speechEval";
-import { KILI_RETRY_LINES, KILI_WIN_LINES, pickQuip } from "../lib/kiliQuips";
+import { playSfx } from "../lib/sfx";
+import { KILI_RETRY_LINES, KILI_WIN_LINES, pickQuip, VICTORY_TITLES } from "../lib/kiliQuips";
 import { PALETTE } from "../lib/theme";
-import { KiliBanner, type KiliMood } from "./KiliBanner";
-import { BouncyButton, ConfettiBurst, FloatingBob, PulseRing } from "./MotionPrimitives";
+import {
+  BouncyButton,
+  ConfettiBurst,
+  FloatingBob,
+  FloatingPopup,
+  PulseRing,
+  ReactionPop,
+  WiggleShake,
+} from "./MotionPrimitives";
+
+// Who teaches in each land. They stand on the road and speak every Tamil line.
+const GUIDES: Partial<Record<PlaceId, LookId>> = { Keezhadi: "priya", Kurinji: "neighbour", Mullai: "amma", Marutham: "athai", Neythal: "shopgirl", Paalai: "neighbour", Sangam: "athai" };
 
 type Props = {
+  land: PlaceId;
   title: string;
   exercises: Exercise[];
   showRoman: boolean;
@@ -19,21 +41,28 @@ type Props = {
   confidence: number;
   summaryPhrases: Phrase[];
   onRecordResult: (phrase: Phrase, result: "pass" | "close" | "miss") => void;
+  onSkill: (phrase: Phrase, skill: Skill) => void;
   onFinish: (earnedXp: number) => void;
   onExit: () => void;
+  /** Shown when the lesson is done: the reward, the next story moment and where to go next. */
+  epilogue?: React.ReactNode;
 };
 
 export function LessonRunner({
+  land,
   title,
-  exercises,
+  exercises: planned,
   showRoman,
   dialect,
   confidence,
   summaryPhrases,
   onRecordResult,
+  onSkill,
   onFinish,
   onExit,
+  epilogue,
 }: Props) {
+  const [exercises, setExercises] = useState(planned);
   const [step, setStep] = useState(0);
   const [selected, setSelected] = useState<Phrase | null>(null);
   const [selectedLetter, setSelectedLetter] = useState<string | null>(null);
@@ -44,15 +73,31 @@ export function LessonRunner({
   const [statusMsg, setStatusMsg] = useState("");
   const [speechEval, setSpeechEval] = useState<SpeechEvaluation | null>(null);
   const [backendOffline, setBackendOffline] = useState(false);
-  const [isRecording, setIsRecording] = useState(false);
+  const [micBlocked, setMicBlocked] = useState(false);
+  const [answered, setAnswered] = useState(false); // Paatti's call has been picked up
+  const [hint, setHint] = useState(false);
+  const [speakMisses, setSpeakMisses] = useState(0);
+  const [later, setLater] = useState(false);
+  const [earned, setEarned] = useState<Skill[]>([]);
   const [sessionXp, setSessionXp] = useState(0);
   const [combo, setCombo] = useState(0);
   const [confettiKey, setConfettiKey] = useState(0);
+  const [shakeKey, setShakeKey] = useState(0);
+  const [letterPopKey, setLetterPopKey] = useState(0);
+  const [popup, setPopup] = useState<{ key: number; label: string; color: string }>({
+    key: 0,
+    label: "",
+    color: PALETTE.leafGreen,
+  });
   const [finished, setFinished] = useState(false);
-  const recording = useRef<Audio.Recording | null>(null);
   const cardSlide = useRef(new Animated.Value(0)).current;
 
+  const voice = useVoice();
+  const tell = (text: string, { slow = false }: { slow?: boolean } = {}) => void voice.say(text, "them", "akka", { slow });
+  const paatti = (text: string, emotion: string) => void voice.say(text, "them", "avvai", { emotion });
+
   const ex = exercises[step];
+  const turnSeed = ex ? [...ex.ph.ta].length : 0; // Varies Paatti’s small talk from lesson to lesson.
 
   useEffect(() => {
     cardSlide.setValue(1);
@@ -65,6 +110,7 @@ export function LessonRunner({
   }, [step, cardSlide]);
 
   function resetTurn() {
+    voice.hush();
     setSelected(null);
     setSelectedLetter(null);
     setBuiltIndices([]);
@@ -74,69 +120,138 @@ export function LessonRunner({
     setStatusMsg("");
     setSpeechEval(null);
     setBackendOffline(false);
+    setSpeakMisses(0);
+    setLater(false);
+    setMicBlocked(false);
+    setAnswered(false);
+    setHint(false);
+    mic.reset();
   }
 
-  async function toggleRecord(ph: Phrase) {
-    if (recording.current) {
-      const rec = recording.current;
-      recording.current = null;
-      setIsRecording(false);
-      await rec.stopAndUnloadAsync();
-      const uri = rec.getURI();
-      if (!uri) {
-        setStatusMsg("No audio captured — try tapping the mic again.");
-        return;
-      }
+  function earn(skill: Skill) {
+    onSkill(ex.ph, skill);
+    setEarned((prev) => (prev.includes(skill) ? prev : [...prev, skill]));
+  }
+
+  function handleWritten(outcome: WritingOutcome) {
+    if (checked) return;
+    const xp = outcome === "pass" ? 15 : outcome === "close" ? 10 : 0;
+    // Letter tracing is not evidence of knowing the word, so only word writing counts for review.
+    if (ex.writeMode === "word") {
+      onRecordResult(ex.ph, outcome);
+      if (xp) earn("write");
+    }
+    setIsPass(true);
+    setLater(!xp);
+    if (xp) {
+      setSessionXp((x) => x + xp);
+      triggerWin(`+${xp} XP! ✍️`);
+    }
+    setFeedback(xp ? `You wrote it yourself! +${xp} XP` : "Good effort! It will come back in review.");
+    setChecked(true);
+  }
+
+  function handleMatched(slips: number) {
+    const xp = slips === 0 ? 15 : slips < 3 ? 10 : 5;
+    onRecordResult(ex.ph, slips < 3 ? "pass" : "close");
+    setSessionXp((x) => x + xp);
+    triggerWin(`+${xp} XP! 🔗`);
+    setIsPass(true);
+    setFeedback(slips === 0 ? `All matched, first try! +${xp} XP` : `All matched! +${xp} XP`);
+    setChecked(true);
+  }
+
+  const mic = useMic(
+    async (uri) => {
+      const stillHere = mic.currentTurn();
       setStatusMsg("Listening with Sarvam…");
       const res = await transcribeDetailed(uri);
+      if (!stillHere()) return;
       if (!res.ok) {
         setStatusMsg(res.message);
-        setSpeechEval(null);
         setBackendOffline(res.reason === "offline" || res.reason === "error");
+        setSpeakMisses((n) => n + 1);
         return;
       }
-      setBackendOffline(false);
-      const reg = resolvePhraseRegister(ph, dialect);
+      const reg = resolvePhraseRegister(ex.ph, dialect);
       const evaluation = evaluateSpeech(res.transcript, {
         ta: reg.ta,
         roman: reg.roman,
-        variants: [...(ph.variants ?? []), ph.ta, ph.roman],
+        variants: [...(ex.ph.variants ?? []), ex.ph.ta, ex.ph.roman],
       });
-      setSpeechEval(evaluation);
-      setStatusMsg(`Sarvam heard: “${evaluation.heard}” (${evaluation.score}%)`);
-      return;
+      setStatusMsg(`Sarvam heard: “${evaluation.heard}”`);
+      gradeSpeech(evaluation);
+    },
+    (message) => {
+      setStatusMsg(message);
+      setMicBlocked(true);
     }
+  );
+  const isRecording = mic.state === "recording";
 
-    try {
-      const perm = await Audio.requestPermissionsAsync();
-      if (!perm.granted) {
-        setStatusMsg("Microphone permission is needed for speaking practice.");
-        setBackendOffline(true);
-        return;
-      }
-      await Audio.setAudioModeAsync({ allowsRecordingIOS: true, playsInSilentModeIOS: true });
-      const { recording: rec } = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY
-      );
-      recording.current = rec;
-      setIsRecording(true);
+  function pressMic() {
+    voice.hush();
+    if (mic.state === "idle") {
       setSpeechEval(null);
-      setStatusMsg("Recording… tap again when finished!");
-    } catch {
-      setStatusMsg("Microphone unavailable on this device.");
-      setBackendOffline(true);
+      setFeedback("");
+      setStatusMsg("");
+      setMicBlocked(false);
+      setBackendOffline(false);
     }
+    void mic.toggle();
   }
 
-  function celebrateWin() {
-    setCombo((c) => c + 1);
+  function gradeSpeech(evaluation: SpeechEvaluation) {
+    setSpeechEval(evaluation);
+    onRecordResult(ex.ph, evaluation.tier === "exact" ? "pass" : evaluation.tier === "close" ? "close" : "miss");
+    if (!evaluation.passed) {
+      setSpeakMisses((n) => n + 1);
+      triggerMiss("Try once more! 🦜");
+      setIsPass(false);
+      setFeedback(evaluation.feedback);
+      if (ex.call) paattiEncourages(speakMisses, paatti);
+      return;
+    }
+    // Remembering it without the hint is worth more.
+    const xp = (evaluation.tier === "exact" ? 15 : 10) + (ex.call && !hint ? 10 : 0);
+    setSessionXp((x) => x + xp);
+    earn("speak");
+    triggerWin(ex.call && !hint ? `+${xp} XP! 🧠` : `+${xp} XP! 🎙️`);
+    if (ex.call) paattiPraises(step + sessionXp, paatti);
+    setIsPass(true);
+    setFeedback(`${evaluation.feedback} +${xp} XP`);
+    setChecked(true);
+  }
+
+  function triggerWin(xpLabel: string) {
+    const nextCombo = combo + 1;
+    setCombo(nextCombo);
+    playSfx("win", nextCombo);
     setConfettiKey((k) => k + 1);
+    setPopup({
+      key: Date.now(),
+      label: nextCombo >= 2 ? `${xpLabel} 🔥${nextCombo}x` : xpLabel,
+      color: PALETTE.leafGreen,
+    });
+  }
+
+  /** Mistakes come back once, just before the closing call. */
+  function askAgain() {
+    if (!ex.again) setExercises((all) => [...all.slice(0, -1), { ...ex, id: `${ex.id}-again`, again: true }, all[all.length - 1]]);
+  }
+
+  function triggerMiss(label: string) {
+    setCombo(0);
+    playSfx("wrong");
+    setShakeKey((k) => k + 1);
+    setPopup({ key: Date.now(), label, color: PALETTE.error });
   }
 
   function handleCheck(skipSpeaking = false) {
     if (!ex) return;
     if (checked) {
       if (step + 1 >= exercises.length) {
+        playSfx("fanfare");
         onFinish(sessionXp);
         setConfettiKey((k) => k + 1);
         setFinished(true);
@@ -149,6 +264,7 @@ export function LessonRunner({
 
     if (ex.type === "letter") {
       setSessionXp((x) => x + 5);
+      triggerWin("+5 XP ✨");
       setIsPass(true);
       setFeedback(`Letter “${ex.ph.letter?.char}” unlocked! Now let’s see a word with it. +5 XP`);
       setChecked(true);
@@ -160,9 +276,10 @@ export function LessonRunner({
       const ok = selectedLetter === targetChar;
       if (ok) {
         setSessionXp((x) => x + 8);
-        celebrateWin();
+        triggerWin("+8 XP! 🎯");
       } else {
-        setCombo(0);
+        triggerMiss("Aiyo! 🤭");
+        askAgain();
       }
       setIsPass(ok);
       setFeedback(
@@ -174,9 +291,19 @@ export function LessonRunner({
       return;
     }
 
+    if (ex.type === "examples") {
+      setSessionXp((x) => x + 5);
+      triggerWin("+5 XP 📖");
+      setIsPass(true);
+      setFeedback("Good reading! Now let’s use them. +5 XP");
+      setChecked(true);
+      return;
+    }
+
     if (ex.type === "learn") {
       setSessionXp((x) => x + 5);
       onRecordResult(ex.ph, "pass");
+      triggerWin("+5 XP 📖");
       setIsPass(true);
       setFeedback("Word & meaning unlocked! +5 XP");
       setChecked(true);
@@ -188,9 +315,10 @@ export function LessonRunner({
       onRecordResult(ex.ph, ok ? "pass" : "miss");
       if (ok) {
         setSessionXp((x) => x + 10);
-        celebrateWin();
+        triggerWin("+10 XP! 🌟");
       } else {
-        setCombo(0);
+        triggerMiss("Plot twist! 😂");
+        askAgain();
       }
       setIsPass(ok);
       setFeedback(
@@ -198,6 +326,22 @@ export function LessonRunner({
           ? `${pickQuip(KILI_WIN_LINES, step + sessionXp)} +10 XP`
           : `${pickQuip(KILI_RETRY_LINES, step)} Meaning: “${ex.ph.en}”.`
       );
+      setChecked(true);
+      return;
+    }
+
+    if (ex.type === "blank") {
+      const ok = selectedLetter === ex.blank?.answer;
+      onRecordResult(ex.ph, ok ? "pass" : "miss");
+      if (ok) {
+        setSessionXp((x) => x + 10);
+        triggerWin("+10 XP! ✏️");
+      } else {
+        triggerMiss("So close! 🦜");
+        askAgain();
+      }
+      setIsPass(ok);
+      setFeedback(ok ? `${pickQuip(KILI_WIN_LINES, step + sessionXp)} +10 XP` : `The missing piece is “${ex.blank?.answer}”.`);
       setChecked(true);
       return;
     }
@@ -210,76 +354,63 @@ export function LessonRunner({
       onRecordResult(ex.ph, ok ? "pass" : "miss");
       if (ok) {
         setSessionXp((x) => x + 12);
-        celebrateWin();
+        triggerWin("+12 XP! 🧩");
       } else {
-        setCombo(0);
+        triggerMiss("So close! 🦜");
+        askAgain();
       }
       setIsPass(ok);
       setFeedback(
-        ok
-          ? `${pickQuip(KILI_WIN_LINES, step + 2)} +12 XP`
-          : `Correct build: ${ex.ph.ta}`
+        ok ? `${pickQuip(KILI_WIN_LINES, step + 2)} +12 XP` : `Correct build: ${ex.ph.ta}`
       );
       setChecked(true);
       return;
     }
 
-    if (ex.type === "speak") {
-      if (skipSpeaking) {
-        setIsPass(true);
-        setFeedback("Skipped for now — speak aloud when you have a mic & signal.");
-        setChecked(true);
-        return;
-      }
-      if (!speechEval) return;
-      const result =
-        speechEval.tier === "exact" ? "pass" : speechEval.tier === "close" ? "close" : "miss";
-      onRecordResult(ex.ph, result);
-      if (speechEval.passed) {
-        const xp = speechEval.tier === "exact" ? 15 : 10;
-        setSessionXp((x) => x + xp);
-        celebrateWin();
-        setIsPass(true);
-        setFeedback(`${speechEval.feedback} +${xp} XP`);
-        setChecked(true);
-      } else {
-        setCombo(0);
-        setIsPass(false);
-        setFeedback(speechEval.feedback);
-      }
+    if (ex.type === "speak" && skipSpeaking) {
+      mic.reset();
+      setLater(true);
+      setIsPass(true);
+      setFeedback("Good effort! Say it aloud once more — it will come back in review.");
+      setChecked(true);
     }
   }
 
   if (finished) {
+    const victoryTitle = pickQuip(VICTORY_TITLES, sessionXp + exercises.length);
     return (
       <View style={s.outer}>
         <View style={s.page}>
           <ConfettiBurst triggerKey={confettiKey} />
+          <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
           <View style={s.celebrate}>
-            <FloatingBob amplitude={8} duration={1300}>
+            <FloatingBob amplitude={8} duration={1200}>
               <Image source={require("../assets/kili.webp")} style={s.celebrateImg} />
             </FloatingBob>
             <View style={s.trophyBadge}>
-              <Text style={s.trophyBadgeText}>🏆 +{sessionXp + 20} XP</Text>
+              <Text style={s.trophyBadgeText}>{victoryTitle}</Text>
             </View>
-            <Text style={s.h2}>Sema! Lesson complete!</Text>
-            <Text style={s.body}>
-              Paatti is going to be so proud — Tamil confidence grows one sentence at a time.
+            <Text style={s.h2}>Sema! +{sessionXp + 20} XP! 🎉</Text>
+            <Text style={s.skillLine}>
+              🎧 Heard ✓   🎙️ Said {earned.includes("speak") ? "✓" : "later"}   ✍️ Wrote {earned.includes("write") ? "✓" : "later"}
             </Text>
-            <View style={s.mission}>
-              <Text style={s.missionTitle}>📞 Your Paatti lines are ready</Text>
-              {summaryPhrases.slice(0, 3).map((p) => (
-                <Text key={p.ta} style={s.summaryLine}>
-                  • {p.ta} {showRoman ? `(${p.roman})` : ""}
-                </Text>
-              ))}
-            </View>
-            <View style={{ width: "100%" }}>
-              <BouncyButton onPress={onExit} color={PALETTE.maroon} lipColor={PALETTE.maroonDark}>
-                <Text style={s.primaryText}>Back to Tamilakam trail</Text>
-              </BouncyButton>
-            </View>
+            {epilogue ?? <>
+              <View style={s.mission}>
+                <Text style={s.missionTitle}>📞 Your Paatti lines are ready</Text>
+                {summaryPhrases.slice(0, 3).map((p) => (
+                  <Text key={p.ta} style={s.summaryLine}>
+                    • {p.ta} {showRoman ? `(${p.roman})` : ""}
+                  </Text>
+                ))}
+              </View>
+              <View style={{ width: "100%" }}>
+                <BouncyButton onPress={onExit} color={PALETTE.maroon} lipColor={PALETTE.maroonDark}>
+                  <Text style={s.primaryText}>Back to Tamilakam trail 🌿</Text>
+                </BouncyButton>
+              </View>
+            </>}
           </View>
+          </ScrollView>
         </View>
       </View>
     );
@@ -288,53 +419,80 @@ export function LessonRunner({
   if (!ex) return null;
 
   const activeReg = resolvePhraseRegister(ex.ph, dialect);
+  const writeText = ex.writeMode === "letter" ? ex.ph.letter?.char ?? "" : writingWord(activeReg.ta);
 
   const canCheck =
     ex.type === "letter" ||
     ex.type === "learn" ||
-    (ex.type === "letter-quiz" && !!selectedLetter) ||
+    ex.type === "examples" ||
+    ((ex.type === "letter-quiz" || ex.type === "blank") && !!selectedLetter) ||
     ((ex.type === "meaning" || ex.type === "listen") && !!selected) ||
-    (ex.type === "build" && builtIndices.length === (ex.tiles?.length ?? 0)) ||
-    (ex.type === "speak" && !!speechEval);
+    (ex.type === "build" && builtIndices.length === (ex.tiles?.length ?? 0));
+  const hideTamil = !!ex.call && !hint && !checked;
 
   const kickerMap: Record<Exercise["type"], string> = {
     letter: ex.ph.letter?.kind ?? "Meet the alphabet",
     "letter-quiz": "Spot the Tamil alphabet",
     learn: ex.ph.letter ? `Word with “${ex.ph.letter.char}”` : "New phrase",
+    examples: `${ex.examples?.length ?? 0} sentences to know`,
     meaning: "What does this mean?",
     listen: "Ears up! What did you hear?",
     build: ex.buildMode === "word" ? "Form the word from letters" : "Build the Tamil sentence",
-    speak: "Mic check! Your turn to speak",
+    speak: ex.call ? "Paatti is on the phone!" : "Mic check! Your turn to speak",
+    blank: ex.ph.ta.includes(" ") ? "Fill in the missing word" : "Fill in the missing letter",
+    match: "Match the following",
+    write: ex.writeMode === "letter" ? "Write the letter" : "Write it in Tamil",
   };
 
-  let mood: KiliMood = "happy";
   let kiliLine = "Listen first, then say it aloud once with me.";
-  if (checked) {
-    mood = isPass ? "cheering" : "giggle";
+  if (checked && later) {
+    kiliLine = "No rush! We’ll meet this one again soon.";
+  } else if (checked) {
     kiliLine = isPass
       ? pickQuip(KILI_WIN_LINES, step + sessionXp)
       : pickQuip(KILI_RETRY_LINES, step);
   } else if (ex.type === "letter") {
-    kiliLine = `Say hello to “${ex.ph.letter?.char}”! Tap Listen to hear its pure sound.`;
+    kiliLine = `Tap the giant “${ex.ph.letter?.char}” card to hear it pop!`;
   } else if (ex.type === "letter-quiz") {
-    mood = "listening";
     kiliLine = `Which Tamil letter makes the sound “${ex.ph.letter?.sound}”?`;
   } else if (ex.type === "learn" && ex.ph.letter) {
     kiliLine = `Look! “${ex.ph.letter.char}” starts the real word “${ex.ph.ta}” (${ex.ph.en})!`;
   } else if (ex.type === "speak") {
-    mood = isRecording ? "listening" : "happy";
     kiliLine = isRecording
       ? "Shhh — my feathers are tuned in! Tap stop when done."
+      : speechEval ? speechEval.feedback
+      : ex.call ? (answered ? "No peeking! Tell Paatti in Tamil." : "Trrring! Pick up, it’s Paatti!")
       : "Speak in Tamil or Tanglish — Kili never judges an accent!";
   } else if (ex.type === "build") {
     kiliLine =
       ex.buildMode === "word"
         ? `Snap the letters in order to form “${ex.ph.roman}” (${ex.ph.en})!`
         : "Tap the word tiles in Tamil order (verb usually comes last!).";
+  } else if (ex.type === "write") {
+    kiliLine = ex.writeMode === "letter"
+      ? "Trace it, then hide it and write it yourself!"
+      : "Now put the word on the palm leaf!";
+  } else if (ex.type === "blank") {
+    kiliLine = "The sea washed a piece away! Which one fits?";
+  } else if (ex.type === "examples") {
+    kiliLine = "Tap each sentence to hear it. You will use them next!";
+  } else if (ex.type === "match") {
+    kiliLine = "Tap a Tamil word, then its meaning.";
   } else if (ex.type === "listen") {
-    mood = "listening";
     kiliLine = "Tap Play Tamil (or Slow turtle) and catch the meaning.";
   }
+
+  const doing: Doing = checked
+    ? isPass && !later ? { gesture: "laugh", mood: "happy" } : { gesture: "think", mood: "calm" }
+    : isRecording ? { gesture: "heart", mood: "happy" }
+    : ex.type === "write" ? { gesture: "write", mood: "calm", prop: "🖊️" }
+    : ex.call ? { gesture: "phone", mood: "happy", prop: "📱" }
+    : ex.type === "build" || ex.type === "match" || ex.type === "blank" ? { gesture: "think", mood: "calm" }
+    : { gesture: "listen", mood: "happy" };
+  const guest: LookId = ex.call ? "paatti" : GUIDES[land] ?? "amma";
+  const guestDoes: Doing = checked && isPass ? { gesture: "laugh", mood: "happy" }
+    : ex.call ? { gesture: "phone", mood: "happy", prop: "☎️" }
+    : voice.speaking ? { gesture: "show", mood: "happy" } : { gesture: isRecording ? "listen" : "rest", mood: "happy" };
 
   const cardTranslateX = cardSlide.interpolate({ inputRange: [0, 1], outputRange: [0, 24] });
   const cardOpacity = cardSlide.interpolate({ inputRange: [0, 1], outputRange: [1, 0.7] });
@@ -343,257 +501,342 @@ export function LessonRunner({
     <View style={s.outer}>
       <View style={s.page}>
         <ConfettiBurst triggerKey={confettiKey} />
+        <FloatingPopup triggerKey={popup.key} label={popup.label} color={popup.color} />
 
-      <View style={s.top}>
-        <Pressable style={s.pill} onPress={onExit}>
-          <Text style={s.pillText}>✕</Text>
-        </Pressable>
-        <Text style={s.unitTitleSmall} numberOfLines={1}>
-          {title}
-        </Text>
-        {combo >= 2 ? (
-          <View style={[s.pill, s.comboPill]}>
-            <Text style={s.comboText}>🔥 {combo}x</Text>
-          </View>
-        ) : (
-          <View style={s.pill}>
-            <Text style={s.pillText}>🪔 {confidence}%</Text>
-          </View>
-        )}
-      </View>
-
-      <View style={s.progressTrack}>
-        <View
-          style={[s.progressBar, { width: `${Math.max(8, (step / exercises.length) * 100)}%` }]}
-        />
-      </View>
-
-      <ScrollView contentContainerStyle={{ paddingBottom: 155 }}>
-        <Animated.View
-          style={[s.card, { opacity: cardOpacity, transform: [{ translateX: cardTranslateX }] }]}
-        >
-          <KiliBanner size={58} mood={mood} line={kiliLine} />
-          <Text style={s.kicker}>{kickerMap[ex.type]}</Text>
-
-          {ex.type === "letter" && ex.ph.letter && (
-            <View style={s.letterStage}>
-              <Text style={s.bigLetter}>{ex.ph.letter.char}</Text>
-              <Text style={s.letterSound}>Sound: {ex.ph.letter.sound}</Text>
+        <View style={s.top}>
+          <Pressable style={s.pill} onPress={onExit}>
+            <Text style={s.pillText}>✕</Text>
+          </Pressable>
+          <Text style={s.unitTitleSmall} numberOfLines={1}>
+            {title}
+          </Text>
+          {combo >= 2 ? (
+            <View style={[s.pill, s.comboPill]}>
+              <Text style={s.comboText}>🔥 {combo}x</Text>
+            </View>
+          ) : (
+            <View style={s.pill}>
+              <Text style={s.pillText}>🪔 {confidence}%</Text>
             </View>
           )}
+        </View>
 
-          {ex.type === "letter-quiz" && ex.ph.letter && (
-            <Text style={s.meaning}>Tap the letter for “{ex.ph.letter.sound}”</Text>
-          )}
+        <View style={{ marginTop: 10 }}>
+          <Journey land={land} steps={exercises.length} step={step} wins={confettiKey} misses={shakeKey} doing={doing} guest={guest} guestDoes={guestDoes}
+            speaking={voice.speaking} mouth={voice.mouth}>
+            <View pointerEvents="none" style={s.kiliSays}><Text style={s.kiliSaysText} numberOfLines={3}>🦜 {kiliLine}</Text></View>
+          </Journey>
+        </View>
 
-          {ex.type !== "listen" && ex.type !== "build" && ex.type !== "letter" && ex.type !== "letter-quiz" && (
-            <>
-              <Text style={s.phrase}>{activeReg.ta}</Text>
-              {showRoman && <Text style={s.roman}>{activeReg.roman}</Text>}
-            </>
-          )}
-
-          {(ex.type === "learn" || ex.type === "speak" || ex.type === "build") && (
-            <Text style={s.meaning}>{ex.ph.en}</Text>
-          )}
-
-          <View style={s.audioRow}>
-            <View style={{ flex: 1 }}>
-              <BouncyButton
-                onPress={() =>
-                  speakTamil(
-                    ex.type === "letter" || ex.type === "letter-quiz"
-                      ? ex.ph.letter?.char ?? activeReg.ta
-                      : activeReg.ta
-                  )
-                }
-                color={PALETTE.indigo}
-                lipColor={PALETTE.indigoDark}
-              >
-                <Text style={s.listenText}>
-                  🔊{" "}
-                  {ex.type === "letter" || ex.type === "letter-quiz"
-                    ? "Hear letter"
-                    : ex.type === "listen"
-                      ? "Play Tamil"
-                      : "Listen"}
-                </Text>
-              </BouncyButton>
-            </View>
-            <BouncyButton
-              onPress={() =>
-                speakTamil(
-                  ex.type === "letter" || ex.type === "letter-quiz"
-                    ? ex.ph.letter?.char ?? activeReg.ta
-                    : activeReg.ta,
-                  { slow: true }
-                )
-              }
-              color={PALETTE.ivoryMission}
-              lipColor={PALETTE.goldDark}
-              style={{ paddingHorizontal: 14 }}
+        <ScrollView contentContainerStyle={{ paddingBottom: 155 }}>
+          <WiggleShake triggerKey={shakeKey}>
+            <Animated.View
+              style={[s.card, { opacity: cardOpacity, transform: [{ translateX: cardTranslateX }] }]}
             >
-              <Text style={s.slowText}>🐢 Slow</Text>
-            </BouncyButton>
-          </View>
+              <Text style={s.kicker}>{ex.again ? "One more try · " : ""}{kickerMap[ex.type]}</Text>
 
-          {ex.type === "letter-quiz" && ex.letterChoices && (
-            <View style={s.letterGrid}>
-              {ex.letterChoices.map((ch) => {
-                const isSel = selectedLetter === ch;
-                const isRight = ch === ex.ph.letter?.char;
-                return (
-                  <Pressable
-                    key={ch}
-                    disabled={checked}
-                    onPress={() => setSelectedLetter(ch)}
-                    style={[
-                      s.letterOption,
-                      isSel && s.choiceSelected,
-                      checked && isRight && s.choiceCorrect,
-                      checked && isSel && !isRight && s.choiceWrong,
-                    ]}
+              {ex.type === "letter" && ex.ph.letter && (
+                <Pressable
+                  onPress={() => {
+                    playSfx("tap");
+                    setLetterPopKey((k) => k + 1);
+                    tell(ex.ph.letter!.char);
+                  }}
+                >
+                  <ReactionPop triggerKey={letterPopKey}>
+                    <View style={s.letterStage}>
+                      <Text style={s.bigLetter}>{ex.ph.letter.char}</Text>
+                      <Text style={s.letterSound}>Sound: {ex.ph.letter.sound}</Text>
+                      <Text style={s.tapHint}>👆 Tap letter to hear & pop!</Text>
+                    </View>
+                  </ReactionPop>
+                </Pressable>
+              )}
+
+              {ex.type === "letter-quiz" && ex.ph.letter && (
+                <Text style={s.meaning}>Tap the letter for “{ex.ph.letter.sound}”</Text>
+              )}
+
+              {/* The writing step hides the Tamil, or "from memory" would only be copying. */}
+              {ex.type !== "listen" &&
+                ex.type !== "write" &&
+                !hideTamil &&
+                ex.type !== "build" &&
+                ex.type !== "match" &&
+                ex.type !== "examples" &&
+                (ex.type !== "blank" || checked) &&
+                ex.type !== "letter" &&
+                ex.type !== "letter-quiz" && (
+                  <>
+                    <Text style={s.phrase}>{activeReg.ta}</Text>
+                    {showRoman && <Text style={s.roman}>{activeReg.roman}</Text>}
+                  </>
+                )}
+
+              {(ex.type === "learn" || (ex.type === "speak" && !ex.call) || ex.type === "build" || ex.type === "blank" || ex.writeMode === "word") && (
+                <Text style={s.meaning}>{ex.ph.en}</Text>
+              )}
+
+              {ex.call && (
+                <PaattiCall key={ex.id} meaning={ex.ph.en} turn={turnSeed} answered={answered} onAnswer={() => setAnswered(true)} say={paatti} />
+              )}
+              {ex.type !== "write" && ex.type !== "match" && ex.type !== "examples" && (ex.type !== "blank" || checked) && !hideTamil && <View style={s.audioRow}>
+                <View style={{ flex: 1 }}>
+                  <BouncyButton
+                    onPress={() =>
+                      tell(
+                        ex.type === "letter" || ex.type === "letter-quiz"
+                          ? ex.ph.letter?.char ?? activeReg.ta
+                          : activeReg.ta
+                      )
+                    }
+                    color={PALETTE.indigo}
+                    lipColor={PALETTE.indigoDark}
                   >
-                    <Text style={s.letterOptionText}>{ch}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
+                    <Text style={s.listenText}>
+                      🔊{" "}
+                      {ex.type === "letter" || ex.type === "letter-quiz"
+                        ? "Hear letter"
+                        : ex.type === "listen"
+                          ? "Play Tamil"
+                          : "Listen"}
+                    </Text>
+                  </BouncyButton>
+                </View>
+                <BouncyButton
+                  onPress={() =>
+                    tell(
+                      ex.type === "letter" || ex.type === "letter-quiz"
+                        ? ex.ph.letter?.char ?? activeReg.ta
+                        : activeReg.ta,
+                      { slow: true }
+                    )
+                  }
+                  color={PALETTE.ivoryMission}
+                  lipColor={PALETTE.goldDark}
+                  style={{ paddingHorizontal: 14 }}
+                >
+                  <Text style={s.slowText}>🐢 Slow</Text>
+                </BouncyButton>
+              </View>}
 
-          {ex.type === "learn" && (activeReg.altTa || ex.ph.note) && (
-            <View style={s.noteBox}>
-              {activeReg.altTa && activeReg.altTa !== activeReg.ta && (
-                <Text style={s.bridgeText}>
-                  🌉 {activeReg.altLabel}: {activeReg.altTa}
-                  {showRoman && activeReg.altRoman ? ` (${activeReg.altRoman})` : ""}
+              {ex.type === "write" && !checked && (
+                <WritePad
+                  key={ex.id}
+                  text={writeText}
+                  onHear={() => tell(writeText, { slow: true })}
+                  onDone={handleWritten}
+                />
+              )}
+              {ex.type === "write" && checked && <Text style={s.phrase}>{writeText}</Text>}
+
+              {ex.type === "learn" && (activeReg.altTa || ex.ph.note) && (
+                <View style={s.noteBox}>
+                  {activeReg.altTa && activeReg.altTa !== activeReg.ta && (
+                    <Text style={s.bridgeText}>
+                      🌉 {activeReg.altLabel}: {activeReg.altTa}
+                      {showRoman && activeReg.altRoman ? ` (${activeReg.altRoman})` : ""}
+                    </Text>
+                  )}
+                  {ex.ph.note && <Text style={s.noteText}>💡 {ex.ph.note}</Text>}
+                </View>
+              )}
+
+              {ex.examples && <SentenceList lines={ex.examples} showRoman={showRoman} />}
+
+              {ex.type === "match" && ex.pairs && ex.meanings && (
+                <MatchPairs key={ex.id} pairs={ex.pairs} meanings={ex.meanings} showRoman={showRoman} onDone={handleMatched} />
+              )}
+
+              {ex.type === "blank" && ex.blank && !checked && (
+                <Text style={s.phrase} accessibilityLabel={`${ex.blank.before} blank ${ex.blank.after}`}>
+                  {ex.blank.before}{ex.ph.ta.includes(" ") && ex.blank.before ? " " : ""}
+                  <Text style={s.gap}>{selectedLetter ?? "＿＿"}</Text>
+                  {ex.ph.ta.includes(" ") && ex.blank.after ? " " : ""}{ex.blank.after}
                 </Text>
               )}
-              {ex.ph.note && <Text style={s.noteText}>💡 {ex.ph.note}</Text>}
-            </View>
-          )}
 
-          {ex.options && (
-            <View style={{ marginTop: 10 }}>
-              {ex.options.map((o) => {
-                const isSel = selected?.ta === o.ta;
-                const isRight = o.ta === ex.ph.ta;
-                return (
-                  <Pressable
-                    key={o.ta}
-                    disabled={checked}
-                    onPress={() => setSelected(o)}
-                    style={[
-                      s.choice,
-                      isSel && s.choiceSelected,
-                      checked && isRight && s.choiceCorrect,
-                      checked && isSel && !isRight && s.choiceWrong,
-                    ]}
-                  >
-                    <Text style={s.choiceText}>{o.en}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-
-          {ex.type === "build" && ex.tiles && (
-            <View style={{ marginTop: 14 }}>
-              <View style={s.tileSlotBox}>
-                {builtIndices.length === 0 ? (
-                  <Text style={s.placeholderText}>Tap word tiles below to assemble the phrase</Text>
-                ) : (
-                  <View style={s.tileWrap}>
-                    {builtIndices.map((tileIdx, pos) => (
+              {(ex.type === "letter-quiz" || ex.type === "blank") && (
+                <View style={s.letterGrid}>
+                  {(ex.letterChoices ?? ex.blank?.choices ?? []).map((ch) => {
+                    const isSel = selectedLetter === ch;
+                    const isRight = ch === (ex.blank?.answer ?? ex.ph.letter?.char);
+                    return (
                       <Pressable
-                        key={`${tileIdx}-${pos}`}
+                        key={ch}
                         disabled={checked}
-                        style={s.tilePlaced}
-                        onPress={() => setBuiltIndices((prev) => prev.filter((_, i) => i !== pos))}
+                        onPress={() => {
+                          playSfx("tap");
+                          setSelectedLetter(ch);
+                        }}
+                        style={[
+                          s.letterOption,
+                          ex.type === "blank" && ex.ph.ta.includes(" ") && s.wordOption,
+                          isSel && s.choiceSelected,
+                          checked && isRight && s.choiceCorrect,
+                          checked && isSel && !isRight && s.choiceWrong,
+                        ]}
                       >
-                        <Text style={s.tilePlacedText}>{ex.tiles?.[tileIdx]}</Text>
+                        <Text style={[s.letterOptionText, ex.type === "blank" && ex.ph.ta.includes(" ") && s.wordOptionText]}>{ch}</Text>
                       </Pressable>
-                    ))}
-                  </View>
-                )}
-              </View>
-              <View style={s.tileWrap}>
-                {ex.tiles.map((tok, idx) => {
-                  const used = builtIndices.includes(idx);
-                  return (
-                    <Pressable
-                      key={`${tok}-${idx}`}
-                      disabled={checked || used}
-                      style={[s.tileBtn, used && s.tileUsed]}
-                      onPress={() => setBuiltIndices((prev) => [...prev, idx])}
-                    >
-                      <Text style={[s.tileText, used && s.tileUsedText]}>{tok}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          )}
+                    );
+                  })}
+                </View>
+              )}
 
-          {ex.type === "speak" && (
-            <View style={{ alignItems: "center", marginTop: 10 }}>
-              <View style={s.micWrap}>
-                <PulseRing
-                  active={isRecording}
-                  color={isRecording ? PALETTE.coral : PALETTE.gold}
-                  size={94}
-                />
-                <Pressable
-                  style={[s.micBtn, isRecording && s.micRecording]}
-                  onPress={() => toggleRecord(ex.ph)}
-                >
-                  <Text style={{ fontSize: 38 }}>{isRecording ? "⏹️" : "🎙️"}</Text>
-                </Pressable>
-              </View>
-              <Text style={s.statusText}>
-                {statusMsg || "Tap the mic and repeat the phrase. Sarvam transcribes Tamil & Tanglish."}
-              </Text>
-              {speechEval && (
-                <View style={s.evalBox}>
-                  {speechEval.matchedWords.length > 0 && (
-                    <Text style={s.goodSmall}>✓ Caught: {speechEval.matchedWords.join(", ")}</Text>
+              {ex.options && (
+                <View style={{ marginTop: 10 }}>
+                  {ex.options.map((o) => {
+                    const isSel = selected?.ta === o.ta;
+                    const isRight = o.ta === ex.ph.ta;
+                    return (
+                      <Pressable
+                        key={o.ta}
+                        disabled={checked}
+                        onPress={() => {
+                          playSfx("tap");
+                          setSelected(o);
+                        }}
+                        style={[
+                          s.choice,
+                          isSel && s.choiceSelected,
+                          checked && isRight && s.choiceCorrect,
+                          checked && isSel && !isRight && s.choiceWrong,
+                        ]}
+                      >
+                        <Text style={s.choiceText}>{o.en}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
+
+              {ex.type === "build" && ex.tiles && (
+                <View style={{ marginTop: 14 }}>
+                  <View style={s.tileSlotBox}>
+                    {builtIndices.length === 0 ? (
+                      <Text style={s.placeholderText}>
+                        Tap {ex.buildMode === "word" ? "letter tiles" : "word tiles"} below in order!
+                      </Text>
+                    ) : (
+                      <View style={s.tileWrap}>
+                        {builtIndices.map((tileIdx, pos) => (
+                          <Pressable
+                            key={`${tileIdx}-${pos}`}
+                            disabled={checked}
+                            style={s.tilePlaced}
+                            onPress={() => {
+                              playSfx("tap");
+                              setBuiltIndices((prev) => prev.filter((_, i) => i !== pos));
+                            }}
+                          >
+                            <Text style={s.tilePlacedText}>{ex.tiles?.[tileIdx]}</Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    )}
+                  </View>
+                  <View style={s.tileWrap}>
+                    {ex.tiles.map((tok, idx) => {
+                      const used = builtIndices.includes(idx);
+                      return (
+                        <Pressable
+                          key={`${tok}-${idx}`}
+                          disabled={checked || used}
+                          style={[s.tileBtn, used && s.tileUsed]}
+                          onPress={() => {
+                            playSfx("tap");
+                            setBuiltIndices((prev) => [...prev, idx]);
+                          }}
+                        >
+                          <Text style={[s.tileText, used && s.tileUsedText]}>{tok}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              )}
+
+              {ex.type === "speak" && (!ex.call || answered) && (
+                <View style={{ alignItems: "center", marginTop: 10 }}>
+                  <View style={s.micWrap}>
+                    <PulseRing
+                      active={isRecording}
+                      color={isRecording ? PALETTE.coral : PALETTE.gold}
+                      size={94}
+                    />
+                    <Pressable
+                      style={[s.micBtn, isRecording && s.micRecording]}
+                      accessibilityRole="button"
+                      accessibilityLabel={isRecording ? "Stop and check" : "Record your voice"}
+                      disabled={checked || mic.state === "starting" || mic.state === "checking"}
+                      onPress={pressMic}
+                    >
+                      <Text style={{ fontSize: 38 }}>{isRecording ? "⏹️" : mic.state === "checking" ? "👂" : "🎙️"}</Text>
+                    </Pressable>
+                  </View>
+                  <Text style={s.statusText}>
+                    {isRecording
+                      ? "Speak now! Tap to stop, or it stops after 8 seconds."
+                      : statusMsg || (ex.call ? "Tap the mic and answer Paatti." : "Tap the mic and repeat the phrase.")}
+                  </Text>
+                  {ex.call && !hint && !checked && (
+                    <Pressable accessibilityRole="button" style={s.skipBtn} onPress={() => { mic.reset(); setHint(true); }}>
+                      <Text style={s.skipText}>💡 Show me the Tamil</Text>
+                    </Pressable>
                   )}
-                  {speechEval.missedWords.length > 0 && (
-                    <Text style={s.mutedSmall}>
-                      Focus next on: {speechEval.missedWords.join(", ")}
-                    </Text>
+                  {mic.clip && mic.state === "idle" && (
+                    <Pressable accessibilityRole="button" style={s.skipBtn} onPress={() => void playClip(mic.clip!).catch(() => {})}>
+                      <Text style={s.skipText}>👂 Hear yourself</Text>
+                    </Pressable>
+                  )}
+                  {speechEval && (
+                    <View style={s.evalBox}>
+                      <SpeechReaction tier={speechEval.tier}/>
+                      {speechEval.matchedWords.length > 0 && (
+                        <Text style={s.goodSmall}>✓ Caught: {speechEval.matchedWords.join(", ")}</Text>
+                      )}
+                      {speechEval.missedWords.length > 0 && (
+                        <Text style={s.mutedSmall}>
+                          Focus next on: {speechEval.missedWords.join(", ")}
+                        </Text>
+                      )}
+                    </View>
+                  )}
+                  {(micBlocked || backendOffline || speakMisses >= 2) && !checked && (
+                    <Pressable style={s.skipBtn} onPress={() => handleCheck(true)}>
+                      <Text style={s.skipText}>
+                        {micBlocked ? "No mic here — say it aloud and continue →" : backendOffline ? "Voice offline — continue lesson →" : "Good effort! Practise this one later →"}
+                      </Text>
+                    </Pressable>
                   )}
                 </View>
               )}
-              {backendOffline && !checked && (
-                <Pressable style={s.skipBtn} onPress={() => handleCheck(true)}>
-                  <Text style={s.skipText}>Voice offline — continue lesson →</Text>
-                </Pressable>
-              )}
-            </View>
-          )}
-        </Animated.View>
-      </ScrollView>
+            </Animated.View>
+          </WiggleShake>
+        </ScrollView>
 
-      <View style={s.footer}>
-        {!!feedback && <Text style={[s.feedback, isPass ? s.good : s.bad]}>{feedback}</Text>}
-        <BouncyButton
-          disabled={!checked && !canCheck}
-          onPress={() => handleCheck(false)}
-          color={checked && isPass ? PALETTE.leafGreen : PALETTE.maroon}
-          lipColor={checked && isPass ? PALETTE.leafDark : PALETTE.maroonDark}
-        >
-          <Text style={s.primaryText}>
-            {checked ? "Continue →" : ex.type === "learn" || ex.type === "letter" ? "Got it! ✨" : "Check"}
-          </Text>
-        </BouncyButton>
+        <View style={s.footer}>
+          {!!feedback && <Text style={[s.feedback, isPass ? s.good : s.bad]}>{feedback}</Text>}
+          {((ex.type !== "write" && ex.type !== "speak" && ex.type !== "match") || checked) && <BouncyButton
+            disabled={!checked && !canCheck}
+            onPress={() => handleCheck(false)}
+            color={checked && isPass ? PALETTE.leafGreen : PALETTE.maroon}
+            lipColor={checked && isPass ? PALETTE.leafDark : PALETTE.maroonDark}
+          >
+            <Text style={s.primaryText}>
+              {checked ? "Continue →" : ex.type === "learn" || ex.type === "examples" || ex.type === "letter" ? "Got it! ✨" : "Check"}
+            </Text>
+          </BouncyButton>}
+        </View>
       </View>
-    </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
+  kiliSays: { marginTop: -6, marginHorizontal: 10, backgroundColor: PALETTE.white, borderRadius: 14, borderWidth: 2, borderColor: PALETTE.gold, paddingHorizontal: 10, paddingVertical: 6 },
+  kiliSaysText: { color: PALETTE.ink, fontWeight: "700", fontSize: 14, lineHeight: 19, textAlign: "center" },
   outer: { flex: 1, backgroundColor: PALETTE.ivory, alignItems: "center" },
   page: {
     flex: 1,
@@ -617,14 +860,6 @@ const s = StyleSheet.create({
   pillText: { fontWeight: "800", color: PALETTE.ink },
   comboPill: { backgroundColor: PALETTE.ivoryMission, borderColor: PALETTE.gold },
   comboText: { fontWeight: "900", color: PALETTE.maroon },
-  progressTrack: {
-    height: 14,
-    backgroundColor: "#E9DFC8",
-    borderRadius: 999,
-    overflow: "hidden",
-    marginVertical: 14,
-  },
-  progressBar: { height: "100%", backgroundColor: PALETTE.leafGreen, borderRadius: 999 },
   card: {
     backgroundColor: PALETTE.white,
     borderWidth: 2,
@@ -646,13 +881,15 @@ const s = StyleSheet.create({
     marginTop: 12,
     backgroundColor: PALETTE.ivorySoft,
     borderWidth: 2,
+    borderBottomWidth: 5,
     borderColor: PALETTE.gold,
     borderRadius: 22,
     paddingVertical: 18,
     alignItems: "center",
   },
-  bigLetter: { fontSize: 72, fontWeight: "900", color: PALETTE.maroon },
+  bigLetter: { fontSize: 74, fontWeight: "900", color: PALETTE.maroon },
   letterSound: { fontSize: 16, fontWeight: "800", color: PALETTE.ink, marginTop: 6 },
+  tapHint: { fontSize: 12, fontWeight: "800", color: PALETTE.indigo, marginTop: 6 },
   letterGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -669,6 +906,9 @@ const s = StyleSheet.create({
     paddingVertical: 18,
     alignItems: "center",
   },
+  gap: { color: PALETTE.indigo, textDecorationLine: "underline" },
+  wordOption: { width: "100%", paddingVertical: 12 },
+  wordOptionText: { fontSize: 21 },
   letterOptionText: { fontSize: 36, fontWeight: "900", color: PALETTE.ink },
   roman: { fontSize: 18, color: PALETTE.inkMuted, fontWeight: "700", marginTop: 4 },
   meaning: { fontSize: 17, color: PALETTE.ink, marginTop: 8, fontWeight: "700" },
@@ -746,6 +986,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   micRecording: { backgroundColor: PALETTE.coral, borderColor: PALETTE.coralDark },
+  skillLine: { color: PALETTE.ink, fontWeight: "900", marginTop: 10, textAlign: "center" },
   statusText: { color: PALETTE.inkMuted, textAlign: "center", lineHeight: 20 },
   evalBox: {
     marginTop: 10,
@@ -783,7 +1024,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 6,
   },
-  trophyBadgeText: { color: PALETTE.maroon, fontWeight: "900", fontSize: 15 },
+  trophyBadgeText: { color: PALETTE.maroon, fontWeight: "900", fontSize: 14 },
   h2: { fontSize: 28, fontWeight: "900", color: PALETTE.ink, marginVertical: 10, textAlign: "center" },
   body: { color: PALETTE.inkMuted, textAlign: "center", lineHeight: 21 },
   mission: {

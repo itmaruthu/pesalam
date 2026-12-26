@@ -1,3 +1,4 @@
+import { teacherPayload, teacherSpeech } from "./teacherVoice.js";
 // Pesalam Sarvam proxy on Firebase Functions (2nd gen).
 // Secrets (never in GitHub/app): firebase functions:secrets:set SARVAM_API_KEY
 // Optional Beta Testers secrets: SARVAM_TTS_MODEL, SARVAM_TTS_SPEAKER
@@ -86,6 +87,15 @@ async function tts(req, res) {
   }
   const safePace = typeof pace === "number" && pace >= 0.5 && pace <= 1.25 ? Number(pace.toFixed(2)) : 0.85;
   const key = SARVAM_API_KEY.value().trim();
+  const voice = teacherPayload({teacher:req.body.teacher, emotion, text, pace:safePace});
+  if (voice) {
+    const cacheKey = JSON.stringify(voice);
+    const hit = getCache(cacheKey);
+    if (hit) return res.json({...hit,cached:true});
+    const {status,body} = await teacherSpeech(voice,key);
+    if (status===200) setCache(cacheKey,body);
+    return res.status(status).json(body);
+  }
   let model = "", speaker = "";
   try { model = SARVAM_TTS_MODEL.value(); speaker = SARVAM_TTS_SPEAKER.value(); } catch {}
   const useBeta = Boolean(model && model !== "bulbul:v3" && speaker);

@@ -38,6 +38,9 @@ jobs:
         env:
           EXPO_NO_TELEMETRY: "1"
           EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+          # Optional: turns on password login and online progress.
+          EXPO_PUBLIC_FIREBASE_KEY: ${{ vars.EXPO_PUBLIC_FIREBASE_KEY }}
+          EXPO_PUBLIC_FIREBASE_PROJECT: ${{ vars.EXPO_PUBLIC_FIREBASE_PROJECT }}
         run: npx expo export --platform web
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

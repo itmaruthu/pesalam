@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each learner can read and write only their own progress.
+    match /learners/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['progress'])
+        && request.resource.data.progress is string
+        && request.resource.data.progress.size() < 200000;
+    }
+  }
+}
