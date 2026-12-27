@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Image, Platform, StyleSheet, View } from "react-native";
-import Svg, { Path, Rect } from "react-native-svg";
+import { Animated, Easing, Platform, StyleSheet, View } from "react-native";
+import Svg, { Circle, Path, Rect } from "react-native-svg";
 import type { Gesture, LookId, Mood } from "../../lib/cast";
 import { Actor, type MouthLine } from "./Actor";
 import { FLOOR, PlaceBack, PlaceFront, STAGE_H, STAGE_W, type PlaceId } from "./Places";
+import { useCalm } from "./useCalm";
 
 const native = Platform.OS !== "web";
-const kili = require("../../assets/kili.webp");
 export type Doing = { gesture: Gesture; mood: Mood; prop?: string };
 // Where the two people stand. In the auto they sit low, and the driver watches the road; on the phone each stays at home.
 const MARKS: Partial<Record<PlaceId, [me: number, them: number]>> = { call: [92, 272], ride: [138, 212], auto: [104, 206], hotel: [186, 272], dining: [82, 278], thinnai: [118, 238], temple: [112, 238], clinic: [150, 262] };
@@ -29,10 +29,11 @@ export function Stage({ place, them, me = "kid", meDoes, themDoes, speaking, mou
       Animated.timing(veil, { toValue: 0, duration: 420, useNativeDriver: native }).start();
     });
   }, [place]);
+  const calm = useCalm();
   // The camera leans in a little towards whoever is speaking.
   const look = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (still) return;
+    if (still || calm) return;
     Animated.timing(look, { toValue: speaking === "me" ? -1 : speaking === "them" ? 1 : 0, duration: 900, easing: Easing.inOut(Easing.cubic), useNativeDriver: native }).start();
   }, [speaking]);
   const riding = shown === "ride";
@@ -83,27 +84,52 @@ function Curtain({ open, width, height }: { open: boolean; width: number; height
   ))}</>;
 }
 
-/** Kili flaps in place beside the learner, and hops when the learner is right. */
-function Kili({ cheer }: { cheer: number }) {
-  const bob = useRef(new Animated.Value(0)).current;
+/** Kili flies beside the learner, beats harder on the move, and loops the loop when the learner is right. */
+function Kili({ cheer, busy }: { cheer: number; busy: boolean }) {
+  const calm = useCalm();
+  const flap = useRef(new Animated.Value(0)).current;
+  const drift = useRef(new Animated.Value(0)).current;
   const hop = useRef(new Animated.Value(0)).current;
+  const go = (v: Animated.Value, toValue: number, duration: number) => Animated.timing(v, { toValue, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: native });
   useEffect(() => {
-    const go = (toValue: number) => Animated.timing(bob, { toValue, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: native });
-    const loop = Animated.loop(Animated.sequence([go(1), go(0)]));
+    if (calm) return;
+    const ms = busy ? 85 : 130; // The push down is quicker than the lift.
+    const loop = Animated.loop(Animated.sequence([go(flap, 1, ms), go(flap, 0, ms * 1.4)]));
     loop.start();
     return () => loop.stop();
-  }, [bob]);
+  }, [busy, calm]);
   useEffect(() => {
-    if (!cheer) return;
+    if (calm) return;
+    const loop = Animated.loop(Animated.sequence([go(drift, 1, 1300), go(drift, 0, 1700)]));
+    loop.start();
+    return () => loop.stop();
+  }, [calm]);
+  useEffect(() => {
+    if (!cheer || calm) return;
     hop.setValue(0);
-    Animated.timing(hop, { toValue: 1, duration: 800, easing: Easing.out(Easing.quad), useNativeDriver: native }).start();
+    go(hop, 1, 950).start();
   }, [cheer]);
+  const range = (v: Animated.Value, a: number, b: number) => v.interpolate({ inputRange: [0, 1], outputRange: [a, b] });
+  const wing = (far: boolean) => (
+    <Animated.View style={{ position: "absolute", width: 70, height: 60, transformOrigin: "33px 29px", transform: [{ rotate: far ? "14deg" : "0deg" }, { scaleY: range(flap, 1, -0.75) }] }}>
+      <Svg width={70} height={60} viewBox="0 0 70 60"><Path d="M40 30C36 14 24 3 9 1Q12 7 9 9Q14 13 12 16Q18 19 17 22Q24 29 28 32Z" fill={far ? "#3F7A22" : "#5C9E28"} stroke="#2F5F1B" strokeWidth={1} /></Svg>
+    </Animated.View>
+  );
   return (
-    <Animated.View style={{ position: "absolute", left: 158, top: 142, transform: [
-      { translateY: Animated.add(bob.interpolate({ inputRange: [0, 1], outputRange: [0, -9] }), hop.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, -34, 0] })) },
-      { rotate: hop.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) },
+    <Animated.View style={{ position: "absolute", left: 146, top: 130, width: 70, height: 60, transform: [
+      { translateX: Animated.add(range(drift, -3, 4), hop.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, 20, 0, -20, 0] })) },
+      { translateY: Animated.add(Animated.add(range(drift, 3, -6), range(flap, 1.5, -2)), hop.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, -20, -40, -20, 0] })) },
+      { rotate: hop.interpolate({ inputRange: [0, 1], outputRange: ["-8deg", "-368deg"] }) },
     ] }}>
-      <Image source={kili} style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: "#F2A918" }} />
+      {wing(true)}
+      <Svg width={70} height={60} viewBox="0 0 70 60" style={StyleSheet.absoluteFill}>
+        <Path d="M24 33L1 45L6 46L3 50L25 41Z" fill="#3F7A22" /><Path d="M22 33C28 24 44 22 52 24L56 33C48 43 32 45 22 38Z" fill="#84C62A" />
+        <Path d="M46 28C44 16 53 12 59 15C66 18 65 29 59 32C54 35 48 34 46 28Z" fill="#84C62A" />
+        <Path d="M46.5 27Q51 35 58.5 32.5" stroke="#26201D" strokeWidth={2.4} fill="none" strokeLinecap="round" /><Path d="M46 30Q51 38 58 35" stroke="#D9577A" strokeWidth={1.8} fill="none" strokeLinecap="round" />
+        <Path d="M62 19Q71 20 67 29Q64 27 62 26Z" fill="#E23B2A" /><Circle cx={57.5} cy={21} r={2.9} fill="#fff" /><Circle cx={58.2} cy={21} r={1.8} fill="#26201D" />
+        <Path d="M32 42L29 46M37 42.5L35 47" stroke="#5B3A26" strokeWidth={2} strokeLinecap="round" />
+      </Svg>
+      {wing(false)}
     </Animated.View>
   );
 }
@@ -130,6 +156,7 @@ export function Journey({ land, steps, step, wins, misses, doing, guest, guestDo
   }, [misses]);
   const k = width / STAGE_W;
   const lamps = Array.from({ length: steps + 1 }, (_, i) => i).filter((i) => Math.abs(i - step) < 5);
+  // Three steps to a lamp; in a race, one long stride.
   return (
     <View>
     <View accessible accessibilityRole="image" accessibilityLabel={`The road through ${land}. ${step} of ${steps} lamps lit.`} style={[s.stage, { height }]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
@@ -140,8 +167,8 @@ export function Journey({ land, steps, step, wins, misses, doing, guest, guestDo
           {lamps.map((i) => <RoadLamp key={i} x={142 + i * GAP} lit={i <= step} goal={i === steps} />)}
         </Animated.View>
         {guest && <Actor who={guest} x={278} floor={FLOOR} facing="left" gesture={guestDoes?.gesture ?? "rest"} mood={guestDoes?.mood} prop={guestDoes?.prop} talking={speaking === "them"} mouth={mouth} />}
-        <Actor who="kid" x={96} floor={FLOOR} facing="right" gesture={hurt ? "ache" : doing.gesture} mood={hurt ? "worried" : doing.mood} prop={doing.prop} walkInPlace={walking} talking={speaking === "me"} mouth={mouth} />
-        <Kili cheer={wins} />
+        <Actor who="kid" x={96} floor={FLOOR} facing="right" gesture={hurt ? "ache" : doing.gesture} mood={hurt ? "worried" : doing.mood} prop={doing.prop} walkInPlace={walking} travel={road} cycle={pace < 600 ? GAP * 2 : GAP / 1.5} talking={speaking === "me"} mouth={mouth} />
+        <Kili cheer={wins} busy={walking} />
       </View>}
     </View>
     {children}

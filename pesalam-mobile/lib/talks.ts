@@ -1,4 +1,5 @@
 import type { Phrase } from "./lessons";
+import { guide } from "./roman.ts";
 
 /**
  * Daily conversations in everyday spoken Tamil. Each is a complete little scene of four exchanges:
@@ -18,7 +19,7 @@ export type Talk = {
 export type TalkGroup = { id: string; title: string; ta: string; icon: string; talks: Talk[] };
 
 type Row = [string, string, string];
-const line = ([ta, roman, en]: Row): Line => ({ ta, roman, en });
+const line = ([ta, roman, en]: Row): Line => ({ ta, roman: guide(ta, roman), en });
 const talk = (
   id: string, icon: string, title: string, can: string, who: string, voice: Talk["voice"], rows: Row[], swap: Row[],
 ): Talk => ({
@@ -71,7 +72,7 @@ export const TALK_GROUPS: TalkGroup[] = [
       ["அடுத்த மாசம் வரேன்", "Adutha maasam varen", "I am coming next month"],
     ]),
   ] },
-  { id: "people", title: "Meeting people", ta: "பழக்கம்", icon: "👋", talks: [
+  { id: "people", title: "Meeting people", ta: "அறிமுகம்", icon: "👋", talks: [
     talk("hello", "🙏", "Introducing yourself", "say who you are and where you live", "Priya", "akka", [
       ["வணக்கம்! உங்க பேர் என்ன?", "Vanakkam! Unga per enna?", "Hello! What is your name?"],
       ["என் பேர்…", "En per…", "My name is… (add your name)"],
@@ -359,7 +360,7 @@ export const TALK_WORDS: Record<string, Line> = Object.fromEntries(([
   ["plan", "எங்க", "enga", "where"], ["market", "தக்காளி", "thakkaali", "tomato"], ["train", "காலைல", "kaalaila", "in the morning"],
   ["lost", "உதவி", "udhavi", "help"], ["doctor", "தலை", "thalai", "head"], ["pharmacy", "மருந்து", "marundhu", "medicine"],
   ["bus", "மதுரை", "Madurai", "the city of Madurai"], ["directions", "நன்றி", "nandri", "thank you"], ["auto", "இங்க", "inga", "here"],
-] as const).map(([id, ta, roman, en]) => [id, { ta, roman, en }]));
+] as const).map(([id, ta, roman, en]) => [id, { ta, roman: guide(ta, roman), en }]));
 
 /** Every sentence of a conversation, for the guidebook. */
 export const talkLines = (t: Talk): Line[] => {

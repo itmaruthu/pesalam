@@ -192,7 +192,17 @@ function Drift({ x, y, dx = 0, dy = 0, ms, fade = false, scale = false, children
 }
 const Flame = ({ x, y }: { x: number; y: number }) => <Drift x={x - 16} y={y - 22} ms={260} scale dy={-1}><Svg width={32} height={32} viewBox="0 0 32 32"><Circle cx={16} cy={18} r={14} fill="#FFD66B" opacity={0.3} /><Path d="M16 4Q24 16 16 26Q8 16 16 4Z" fill="#F58A1F" /><Path d="M16 12Q20 19 16 25Q12 19 16 12Z" fill="#FFF1B8" /></Svg></Drift>;
 const Cloud = ({ y, ms, from = -90 }: { y: number; ms: number; from?: number }) => <Drift x={from} y={y} dx={520} ms={ms}><Svg width={80} height={32} viewBox="0 0 80 32"><G fill="#fff" opacity={0.85}><Ellipse cx={26} cy={20} rx={22} ry={10} /><Ellipse cx={48} cy={16} rx={20} ry={13} /><Ellipse cx={62} cy={22} rx={16} ry={8} /></G></Svg></Drift>;
-const Bird = ({ y, ms }: { y: number; ms: number }) => <Drift x={-30} y={y} dx={460} dy={-24} ms={ms}><Svg width={26} height={12} viewBox="0 0 26 12"><Path d="M2 8Q8 0 13 8Q18 0 24 8" stroke="#4A3423" strokeWidth={2.2} fill="none" strokeLinecap="round" /></Svg></Drift>;
+/** A far bird: it beats its wings a few times, then glides. */
+function Bird({ y, ms }: { y: number; ms: number }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const beat = (toValue: number) => Animated.timing(v, { toValue, duration: 150, easing: Easing.inOut(Easing.sin), useNativeDriver: native });
+    const loop = Animated.loop(Animated.sequence([beat(1), beat(0), beat(1), beat(0), beat(1), beat(0), Animated.delay(1100 + ms / 20)]));
+    loop.start();
+    return () => loop.stop();
+  }, [v]);
+  return <Drift x={-30} y={y} dx={460} dy={-24} ms={ms}><Animated.View style={{ transform: [{ scaleY: v.interpolate({ inputRange: [0, 1], outputRange: [1, -0.6] }) }] }}><Svg width={26} height={16} viewBox="0 -4 26 16"><Path d="M2 1Q8 -3 13 4Q18 -3 24 1" stroke="#4A3423" strokeWidth={2.2} fill="none" strokeLinecap="round" /></Svg></Animated.View></Drift>;
+}
 const Steam = ({ x, y }: { x: number; y: number }) => <>{[0, 1].map((i) => <Drift key={i} x={x + i * 9} y={y} dx={i ? 7 : -6} dy={-34} ms={1700 + i * 500} fade><Svg width={18} height={26} viewBox="0 0 18 26"><Path d="M9 24Q2 17 9 12T9 2" stroke="#fff" strokeWidth={4} fill="none" strokeLinecap="round" /></Svg></Drift>)}</>;
 const Petals = () => <>{[30, 110, 190, 270, 330].map((x, i) => <Drift key={x} x={x} y={-10} dx={i % 2 ? 30 : -26} dy={250} ms={5200 + i * 900} fade><Svg width={10} height={10}><Ellipse cx={5} cy={5} rx={4.5} ry={2.8} fill={i % 2 ? "#F2A918" : "#F06A7A"} /></Svg></Drift>)}</>;
 

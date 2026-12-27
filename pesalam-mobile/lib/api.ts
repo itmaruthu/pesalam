@@ -113,6 +113,24 @@ export async function stopSpeaking() {
   unloadActiveSound();
 }
 
+/** Plays a clip that ships with the app, so it is always the same and needs no server. */
+export async function playFixed(wav: string, onEnd?: () => void) {
+  await stopSpeaking();
+  const mine = turn;
+  try {
+    await setMic(false); // Back to the loudspeaker after any recording.
+    let ended = false, sound: Sound | null = null;
+    const finish = () => { if (sound && activeSound === sound) { activeSound = null; onEnd?.(); } };
+    sound = await playWav(wav, (s) => { if (s.ended && !ended) { ended = true; finish(); } });
+    if (mine !== turn) return sound.stop();
+    activeSound = sound;
+    if (ended) finish();
+  } catch (error) {
+    soundLog("clip failed", String(error));
+    if (mine === turn) onEnd?.();
+  }
+}
+
 /** Plays the learner's own recording. */
 export async function playClip(uri: string, onEnd?: () => void) {
   await stopSpeaking();

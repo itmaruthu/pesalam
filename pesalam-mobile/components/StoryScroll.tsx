@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { romanise } from "../lib/roman";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { speakTamil } from "../lib/api";
 import { REWARD } from "../lib/bank";
@@ -86,7 +87,7 @@ export function StoryScroll({ chapter, replay, onFinish, onExit }: {
             <View style={[s.word, { backgroundColor: theme.bg }]}>
               <Text style={s.wordLabel}>THE LEAF REMEMBERS</Text>
               <Text style={s.wordTa}>{found.ta}</Text>
-              <Text style={s.wordEn}>{found.roman} · {found.en}</Text>
+              <Text style={s.wordEn}>{romanise(found.ta)} · {found.en}</Text>
               <Pressable accessibilityRole="button" style={s.ear} onPress={() => read(found.ta, true)}><Text style={{ fontSize: 24 }}>🔊</Text></Pressable>
             </View>
             {!replay && <Text style={s.prize}>🪙 +{REWARD.land} kaasu · 🎭 1 avatar change{newHero ? ` · ${newHero.name} unlocked` : ""}</Text>}

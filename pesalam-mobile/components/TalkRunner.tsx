@@ -304,7 +304,7 @@ export function TalkRunner({ talk, showRoman, replay, next, onSpoke, onWrote, on
         {speaking && <>
           {result && <SpeechReaction tier={result.tier} />}
           <Text accessibilityLiveRegion="polite" style={s.tip}>{recording ? "Speak now. Tap to stop." : note || (answered ? "" : step === LEARN ? "Tap the mic and say it." : "Tap the mic and reply.")}</Text>
-          {result && !result.passed && <Text style={s.tip}>{result.feedback}</Text>}
+          {result && (!result.passed || !!result.listenFor) && <Text style={s.tip}>{result.feedback}</Text>}
           {mic.clip && mic.state === "idle" && <Pressable accessibilityRole="button" style={s.link} onPress={() => void voice.own(mic.clip!)}><Text style={s.linkText}>👂 Hear yourself</Text></Pressable>}
         </>}
       </ScrollView>

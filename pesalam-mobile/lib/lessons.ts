@@ -1,4 +1,5 @@
 import type { DialectMode } from "./progress";
+import { guided } from "./roman.ts";
 
 export type LetterIntro = {
   char: string;
@@ -50,7 +51,7 @@ export function resolvePhraseRegister(
   };
 }
 
-export const UNITS: Unit[] = [
+export const UNITS: Unit[] = guided<Unit[]>([
   {
     id: "uyir-letters",
     tinai: "Keezhadi",
@@ -77,7 +78,7 @@ export const UNITS: Unit[] = [
         wordTiles: ["ஆ", "மா", "ம்"],
         formalTa: "ஆம்",
         formalRoman: "Aam",
-        note: "ஆ stretches அ. Everyday spoken Tamil says ஆமாம்; written Tamil uses ஆம்.",
+        note: "ஆ stretches அ. At home you will hear ஆமாம் or ஆமா; written Tamil also uses ஆம்.",
         variants: ["ஆமா", "aama", "aamaam", "aam"],
       },
       {
@@ -95,7 +96,7 @@ export const UNITS: Unit[] = [
         ta: "உதவி",
         roman: "Udhavi",
         en: "Help",
-        letter: { char: "உ", sound: "u (as in put)", kind: "Uyir · Vowel 4" },
+        letter: { char: "உ", sound: "u (as in put)", kind: "Uyir · Vowel 5" },
         wordTiles: ["உ", "த", "வி"],
         formalTa: "உதவி",
         formalRoman: "Udhavi",
@@ -126,7 +127,7 @@ export const UNITS: Unit[] = [
         ta: "வணக்கம்",
         roman: "Vanakkam",
         en: "Hello / Greetings",
-        letter: { char: "வ", sound: "va (as in water/v)", kind: "Uyirmei · Consonant + a" },
+        letter: { char: "வ", sound: "va (lower lip near the upper teeth, softer than English v)", kind: "Uyirmei · Consonant + a" },
         wordTiles: ["வ", "ண", "க்", "க", "ம்"],
         formalTa: "வணக்கம்",
         formalRoman: "Vanakkam",
@@ -148,7 +149,7 @@ export const UNITS: Unit[] = [
         ta: "தண்ணி",
         roman: "Thanni",
         en: "Water",
-        letter: { char: "த", sound: "tha (soft th, as in bath)", kind: "Uyirmei · Consonant + a" },
+        letter: { char: "த", sound: "tha (a clean t with the tongue on the upper teeth, no hiss)", kind: "Uyirmei · Consonant + a" },
         wordTiles: ["த", "ண்", "ணி"],
         formalTa: "தண்ணீர்",
         formalRoman: "Thanneer",
@@ -371,7 +372,7 @@ export const UNITS: Unit[] = [
         formalTa: "பால்",
         formalRoman: "Paal",
         note: "Hold the long aa: பால் (milk). A short a gives பல் (tooth)!",
-        variants: ["paal", "pal"],
+        variants: ["paal"],
       },
       {
         ta: "காட்டுல மழை பெய்யுது",
@@ -530,7 +531,7 @@ export const UNITS: Unit[] = [
         ta: "எனக்கு பசிக்குது",
         roman: "Enakku pasikkudhu",
         en: "I am hungry",
-        formalTa: "எனக்கு பசிக்கிறது",
+        formalTa: "எனக்குப் பசிக்கிறது",
         formalRoman: "Enakku pasikkiradhu",
         note: "In Tamil, feelings 'happen to me' — எனக்கு ('to me') + பசிக்குது ('it hungers').",
       },
@@ -745,7 +746,7 @@ export const UNITS: Unit[] = [
         formalTa: "வழி",
         formalRoman: "Vazhi",
         note: "Curl the tongue for ழி. வலி with a plain ல means pain!",
-        variants: ["vazhi", "vali"],
+        variants: ["vazhi"],
       },
       {
         ta: "இன்னும் ரொம்ப தூரம் இருக்கு",
@@ -778,7 +779,7 @@ export const UNITS: Unit[] = [
         ta: "எனக்கு தமிழ் கொஞ்சம் தெரியும்",
         roman: "Enakku Tamil konjam theriyum",
         en: "I know a little Tamil",
-        formalTa: "எனக்கு தமிழ் சிறிது தெரியும்",
+        formalTa: "எனக்குத் தமிழ் சிறிது தெரியும்",
         formalRoman: "Enakku Tamil siridhu theriyum",
         note: "தெரியும் means 'is known' — literally 'To me, Tamil is known a little'.",
       },
@@ -828,9 +829,9 @@ export const UNITS: Unit[] = [
         ta: "இனிய சொல் பேசுங்க",
         roman: "Iniya sol pesunga",
         en: "Speak kind, gentle words",
-        formalTa: "இனிய உளவாக இன்னாத கூறல் (குறள் 100)",
-        formalRoman: "Iniya ulavaaga innaadha kooral (Kural 100)",
-        note: "Thiruvalluvar compares harsh speech when kind words exist to choosing unripe fruit over ripe.",
+        formalTa: "நல்ல சொற்களைப் பேசுங்கள்",
+        formalRoman: "Nalla sorkalai pesungal",
+        note: "In Kural 100, Thiruvalluvar says: “இனிய உளவாக இன்னாத கூறல் கனிஇருப்பக் காய்கவர்ந் தற்று.” Harsh words, when sweet ones exist, are like picking unripe fruit when ripe fruit is there.",
       },
       {
         ta: "நல்லா படிச்சு, அதன்படி நடங்க",
@@ -854,7 +855,7 @@ export const UNITS: Unit[] = [
         en: "With steady effort, we rise",
         formalTa: "முயற்சி திருவினை ஆக்கும் (குறள் 616)",
         formalRoman: "Muyarchi thiruvinai aakkum (Kural 616)",
-        note: "Short -ஆ (-aa) at the end of a verb means 'if you ...' (conditional!).",
+        note: "Spoken -ஆ (-aa) at the end of a verb means 'if you ...' (conditional!).",
       },
       {
         ta: "தமிழ் என் அடையாளம்",
@@ -866,4 +867,4 @@ export const UNITS: Unit[] = [
       },
     ],
   },
-];
+]);

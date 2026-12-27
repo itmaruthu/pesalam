@@ -1,4 +1,5 @@
 import type { Phrase } from "./lessons";
+import { guide } from "./roman.ts";
 
 /**
  * Ten example sentences for every lesson, in the order of the lessons in each unit.
@@ -244,7 +245,7 @@ const TEXT: Record<string, string> = {
 
 இனிய தீபாவளி|Iniya Deepaavali|Happy Deepavali
 இனிய பிறந்தநாள்|Iniya pirandhanaal|Happy birthday
-இனிய இரவு|Iniya iravu|Good night
+போய் தூங்கு, காலைல பாக்கலாம்|Poi thoongu, kaalaila paakkalaam|Go to sleep, see you in the morning
 பொங்கல் பொங்குது|Pongal pongudhu|The pongal is boiling over
 பொங்கலோ பொங்கல்!|Pongalo Pongal!|Pongal, oh Pongal! (the festival shout)
 சக்கரை பொங்கல் சாப்பிடு|Sakkarai pongal saapidu|Eat some sweet pongal
@@ -650,7 +651,7 @@ const TEXT: Record<string, string> = {
 நான் வெளிய நிக்கிறேன்|Naan veliya nikkiren|I am standing outside
 கேட் பக்கத்துல இருக்கேன்|Gate pakkathula irukken|I am near the gate
 கார் எங்க நிக்குது?|Car enga nikkudhu?|Where is the car parked?
-என்ன கூப்பிட்டீங்களா?|Enna kooppitteengala?|Did you call me?
+என்னை கூப்பிட்டீங்களா?|Ennai kooppitteengala?|Did you call me?
 அஞ்சு மணிக்கு வாங்க|Anju manikku vaanga|Please come at five o’clock
 வந்ததும் போன் பண்ணுங்க|Vandhadhum phone pannunga|Phone me when you arrive
 என் கூட வாங்க|En kooda vaanga|Please come with me
@@ -660,7 +661,7 @@ const TEXT: Record<string, string> = {
 பாட்டிய மிஸ் பண்றேன்|Paattiya miss panren|I miss Grandma
 உங்கள பாத்து ரொம்ப நாளாச்சு|Ungala paathu romba naalaachu|It has been so long since I saw you
 நம்ம ஊர மிஸ் பண்றேன்|Namma oora miss panren|I miss our town
-நீங்க என்ன நினைச்சீங்களா?|Neenga enna nenacheengala?|Did you think of me?
+நீங்க என்னை நினைச்சீங்களா?|Neenga ennai nenacheengala?|Did you think of me?
 உங்கள பாக்கணும்|Ungala paakkanum|I want to see you
 அம்மா சமையல மிஸ் பண்ணேன்|Amma samaiyala miss pannen|I missed Mom’s cooking
 ஒரு முத்தம் குடுங்க|Oru muththam kudunga|Give me a kiss
@@ -854,7 +855,7 @@ export const EXAMPLES: Record<string, Phrase[][]> = Object.fromEntries(
     unit,
     text.trim().split(/\n\s*\n/).map((lesson) => lesson.split("\n").map((row) => {
       const [ta, roman, en] = row.split("|");
-      return { ta, roman, en };
+      return { ta, roman: guide(ta, roman), en };
     })),
   ]),
 );

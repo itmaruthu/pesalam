@@ -42,6 +42,13 @@ import { TalkRunner } from "./components/TalkRunner";
 import { PaattiChat } from "./components/challenges/PaattiChat";
 import { TwisterRace } from "./components/challenges/TwisterRace";
 import { SecretMessage } from "./components/challenges/SecretMessage";
+import { GrammarHome } from "./components/grammar/GrammarHome";
+import { ROMAN_KEY } from "./lib/roman";
+import { LessonViewer } from "./components/grammar/LessonViewer";
+import { VowelPath } from "./components/grammar/VowelPath";
+import { FlashDeck } from "./components/grammar/FlashDeck";
+import { saveQuiz } from "./lib/grammar/lessons";
+import { ALL_MODULES, isOpen, LEVELS, moduleAfter } from "./lib/grammar/levels";
 import { chatsLeft, countChat, keepBest, type ChallengeId } from "./lib/challenges";
 import { nextTalk, talkNode, TALK_PHRASES, type Talk } from "./lib/talks";
 import { EXAMPLE_LIST } from "./lib/examples";
@@ -59,12 +66,13 @@ import { EzhuthuGame } from "./components/EzhuthuGame";
 import { BouncyButton, ConfettiBurst } from "./components/MotionPrimitives";
 
 type TabId = "learn" | "speak" | "bank" | "family" | "profile";
-type LearnMode = "adventure" | "trail" | "mango" | "ezhuthu" | "olai";
+type LearnMode = "adventure" | "trail" | "mango" | "ezhuthu" | "olai" | "grammar";
 type ActiveSession =
   | { kind: "node"; unit: Unit; phraseIdx: number; exercises: Exercise[]; reward?: number }
   | { kind: "scroll"; chapter: Chapter; replay: boolean }
   | { kind: "talk"; talk: Talk; replay: boolean }
   | { kind: "challenge"; id: ChallengeId }
+  | { kind: "grammar"; id: string }
   | { kind: "review"; exercises: Exercise[] };
 
 const sandboxRun = typeof location !== "undefined" && location.search === "?adventure-test";
@@ -226,6 +234,24 @@ function PesalamApp() {
     });
   }
 
+  function scoreGrammar(id: string, percent: number) {
+    setProgress((prev) => {
+      const day = localDateKey(), grammar = saveQuiz(prev.grammar, id, percent);
+      const first = grammar.done.length > prev.grammar.done.length;
+      const next = recordActivity(prev, first ? 40 : 10, day);
+      return { ...(first ? rewardLesson(next, `grammar:${id}`, true, day) : next), grammar };
+    });
+  }
+
+  /** The vowel path pays like a lesson the first time. */
+  function finishVowels() {
+    setProgress((prev) => {
+      const day = localDateKey(), first = !prev.grammar.vowels;
+      const next = recordActivity(prev, first ? 40 : 10, day);
+      return { ...(first ? rewardLesson(next, "grammar:vowels", true, day) : next), grammar: { ...prev.grammar, vowels: prev.grammar.vowels + 1 } };
+    });
+  }
+
   function goOn() {
     if (!step) return setSession(null);
     if (step.kind === "scroll") return openScroll(step.chapter);
@@ -251,7 +277,7 @@ function PesalamApp() {
   }
 
   function handleFinishSession(earnedXp: number) {
-    if (!session || session.kind === "scroll" || session.kind === "talk" || session.kind === "challenge") return;
+    if (!session || session.kind === "scroll" || session.kind === "talk" || session.kind === "challenge" || session.kind === "grammar") return;
     const nowKey = localDateKey();
     if (session.kind === "node") {
       const nodeId = `${session.unit.id}:${session.phraseIdx}`;
@@ -349,6 +375,23 @@ function PesalamApp() {
           winChallenge(`race:${id}`);
         }} />;
     return <SecretMessage won={challenges.won} showRoman={prefs.showRoman} onExit={leave} onWin={(id) => winChallenge(`secret:${id}`)} />;
+  }
+
+  if (session?.kind === "grammar") {
+    const { grammar } = progress;
+    if (session.id === "cards")
+      return <FlashDeck known={grammar.known} onExit={() => setSession(null)}
+        onKnown={(ta) => setProgress((prev) => (prev.grammar.known.includes(ta) ? prev : { ...prev, grammar: { ...prev.grammar, known: [...prev.grammar.known, ta] } }))} />;
+    if (session.id === "vowels")
+      return <VowelPath run={grammar.vowels} guide={progress.prefs.showRoman} exitLabel="Back to grammar" onFinish={finishVowels} onExit={() => setSession(null)} />;
+    const module = ALL_MODULES.find((m) => m.id === session.id)!;
+    const level = LEVELS.findIndex((l) => l.modules.includes(module));
+    const opened = LEVELS[level + 1] && isOpen(grammar, level + 1) && !LEVELS[level + 1].modules.some((m) => grammar.done.includes(m.id)) ? LEVELS[level + 1] : null;
+    // Finishing a level leads into the next one, whichever module was done last.
+    const next = opened ? opened.modules[0] : moduleAfter(grammar, session.id);
+    return <LessonViewer key={session.id} module={module} guide={progress.prefs.showRoman} vowels={grammar.vowels} onVowels={finishVowels} opened={opened?.title} first={!grammar.done.includes(session.id)} next={next}
+      onScore={(percent) => scoreGrammar(session.id, percent)} onExit={() => setSession(null)}
+      onNext={() => next && setSession({ kind: "grammar", id: next.id })} />;
   }
 
   if (session) {
@@ -459,15 +502,16 @@ function PesalamApp() {
 
         {tab === "learn" && (
           <ScrollView contentContainerStyle={{ paddingBottom: 110 }} showsVerticalScrollIndicator={false}>
-            {/* 4-Mode Game Switcher */}
+            {/* Ways to learn */}
             <View style={s.modeBar}>
               {(
                 [
-                  ["trail", "🗺️ Journey"],
-                  ["olai", "📜 Story"],
-                  ["mango", "🥭 Catch"],
-                  ["ezhuthu", "⚡ Quiz"],
-                                  ] as [LearnMode, string][]
+                  ["trail", "🗺️\nJourney"],
+                  ["grammar", "📘\nGrammar"],
+                  ["olai", "📜\nStory"],
+                  ["mango", "🥭\nCatch"],
+                  ["ezhuthu", "⚡\nQuiz"],
+                ] as [LearnMode, string][]
               ).map(([m, label]) => (
                 <Pressable
                   key={m}
@@ -560,6 +604,7 @@ function PesalamApp() {
                   />
                   <Text style={s.toggleLabel}>Show Tanglish helper</Text>
                 </View>
+                {progress.prefs.showRoman && <Text style={{ marginHorizontal: 16, marginBottom: 8, fontSize: 13, lineHeight: 19, color: PALETTE.inkMuted }}>{ROMAN_KEY}</Text>}
 
                 <StoryTrail progress={progress} onLesson={startNode} onScroll={openScroll} />
                 <Text style={s.more}>More to play</Text>
@@ -575,6 +620,11 @@ function PesalamApp() {
                 </View>
 
               </>
+            )}
+
+            {learnMode === "grammar" && (
+              <GrammarHome grammar={progress.grammar} onVowels={() => setSession({ kind: "grammar", id: "vowels" })} onCards={() => { playSfx("tap"); setSession({ kind: "grammar", id: "cards" }); }}
+                onModule={(id) => { playSfx("tap"); setSession({ kind: "grammar", id }); }} />
             )}
 
             {learnMode === "mango" && (
@@ -695,7 +745,7 @@ const s = StyleSheet.create({
   },
   modeTab: { flex: 1, borderRadius: 14, paddingVertical: 9, alignItems: "center" },
   modeTabActive: { backgroundColor: PALETTE.white, borderWidth: 1.5, borderColor: PALETTE.gold },
-  modeText: { fontWeight: "800", color: PALETTE.inkMuted, fontSize: 12 },
+  modeText: { fontWeight: "800", color: PALETTE.inkMuted, fontSize: 12, lineHeight: 18, textAlign: "center" },
   modeTextActive: { fontWeight: "900", color: PALETTE.maroon },
   hero: {
     backgroundColor: PALETTE.maroon,

@@ -6,8 +6,8 @@ import type { MicState } from "../../lib/useMic";
 import { PulseRing } from "../MotionPrimitives";
 
 /** The frame every challenge shares: a way out, a title, the page and one main action below. */
-export function Frame({ title, note, onExit, stage, foot, children }: {
-  title: string; note?: string; onExit: () => void; stage?: React.ReactNode; foot?: React.ReactNode; children: React.ReactNode;
+export function Frame({ title, note, onExit, stage, foot, lock = false, children }: {
+  title: string; note?: string; onExit: () => void; stage?: React.ReactNode; foot?: React.ReactNode; /** Stops scrolling while something is dragged. */ lock?: boolean; children: React.ReactNode;
 }) {
   return (
     <View style={p.outer}>
@@ -17,7 +17,7 @@ export function Frame({ title, note, onExit, stage, foot, children }: {
         <Text style={p.note}>{note}</Text>
       </View>
       {stage && <View style={p.stage}>{stage}</View>}
-      <ScrollView style={{ width: "100%" }} contentContainerStyle={p.page}>{children}</ScrollView>
+      <ScrollView scrollEnabled={!lock} style={{ width: "100%" }} contentContainerStyle={p.page}>{children}</ScrollView>
       {foot && <View style={p.foot}>{foot}</View>}
     </View>
   );

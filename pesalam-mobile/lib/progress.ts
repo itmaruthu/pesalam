@@ -2,6 +2,7 @@ import { emptyBank, loadBank, type Bank } from "./bank.ts";
 import { CHAPTERS } from "./story.ts";
 import { HEROES } from "./heroes.ts";
 import { TALKS } from "./talks.ts";
+import { loadGrammar, noGrammar, type Grammar } from "./grammar/lessons.ts";
 import { loadChallenges, noChallenges, type Challenges } from "./challenges.ts";
 
 export type DialectMode = "spoken" | "formal";
@@ -40,6 +41,7 @@ export type ProgressState = {
   avatar: { id: string; changes: number }; // historic figure worn, and changes used
   talks: string[]; // daily conversations finished
   challenges: Challenges; // free talks, races and secret messages
+  grammar: Grammar; // modules passed, best quiz scores and known flashcards
   scrolls: string[]; // lands whose reading scroll is finished
   crossings: number;
   village: Village;
@@ -99,6 +101,7 @@ export function createInitialProgress(): ProgressState {
     avatar: { id: "", changes: 0 },
     talks: [],
     challenges: noChallenges(),
+    grammar: noGrammar(),
     scrolls: [],
     crossings: 0,
     village: loadVillage(undefined),
@@ -178,6 +181,7 @@ export function migrateProgress(raw: unknown): ProgressState {
     },
     talks: stringList(r.talks).filter((id) => TALKS.some((t) => t.id === id)),
     challenges: loadChallenges(r.challenges),
+    grammar: loadGrammar(r.grammar),
     scrolls: stringList(r.scrolls).filter((id) => CHAPTERS.some((c) => c.id === id)),
     crossings: typeof r.crossings === "number" && Number.isInteger(r.crossings)
       ? Math.max(0, Math.min(8, r.crossings)) : 0,

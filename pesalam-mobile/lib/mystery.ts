@@ -31,7 +31,7 @@ export const EZHUTHU: EzhuthuQ[] = [
     prompt: "“Pazham” (fruit) vs “Palam” (strength): pick the spelling for fruit (பழம்).",
     options: ["பலம்", "பளம்", "பழம்", "பறம்"],
     answer: "பழம்",
-    why: "பழம் (fruit) uses ழ; பலம் (strength) uses dental ல.",
+    why: "பழம் (fruit) uses ழ; பலம் (strength) uses ல, tongue tip on the ridge.",
   },
   {
     id: "uyirmei-kaa",
@@ -60,7 +60,7 @@ export const EZHUTHU: EzhuthuQ[] = [
   {
     id: "minimal-pair-na",
     kind: "Sound twin 🎧",
-    prompt: "Which word means “water” (thanneer) vs “that day”?",
+    prompt: "Which is the right spelling of “water” (thaNNīr)?",
     options: ["தண்ணீர்", "தன்னீர்", "தநநீர்", "தாண்ணீர்"],
     answer: "தண்ணீர்",
     why: "தண்ணீர் (water) uses the retroflex ண (double ண் + ணீ).",

@@ -5,6 +5,7 @@ import { micAllowed, setMic, startRecorder, type Recorder } from "./audio";
 
 export type MicState = "idle" | "starting" | "recording" | "checking";
 const MAX_MS = 8000;
+export const METER_MS = 50;
 
 function blockedMessage() {
   if (Platform.OS !== "web")
@@ -15,12 +16,14 @@ function blockedMessage() {
 }
 
 /** One tap records, a second tap (or the time limit) stops and hands over the clip. */
-export function useMic(onClip: (uri: string) => Promise<void>, onError: (message: string) => void, maxMs = MAX_MS) {
+export function useMic(onClip: (uri: string, /** Loudness every 50 ms, on phones and only when asked for. */ levels: number[]) => Promise<void>, onError: (message: string) => void, maxMs = MAX_MS, metering = false) {
   const [state, setState] = useState<MicState>("idle");
   const [clip, setClip] = useState<string | null>(null);
   const recording = useRef<Recorder | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clipRef = useRef<string | null>(null);
+  const levels = useRef<number[]>([]);
+  const meter = useRef<ReturnType<typeof setInterval> | null>(null);
   const generation = useRef(0); // Anything older than this belongs to a turn the learner has left.
   const handlers = useRef({ onClip, onError });
   handlers.current = { onClip, onError };
@@ -32,6 +35,7 @@ export function useMic(onClip: (uri: string) => Promise<void>, onError: (message
   }
 
   async function close(rec: Recorder) {
+    if (meter.current) clearInterval(meter.current);
     try {
       return await rec.stop();
     } catch {
@@ -64,7 +68,7 @@ export function useMic(onClip: (uri: string) => Promise<void>, onError: (message
     if (turn !== generation.current) return;
     if (uri) {
       keep(uri);
-      await handlers.current.onClip(uri);
+      await handlers.current.onClip(uri, levels.current);
     } else handlers.current.onError("No audio captured. Tap the mic and try again.");
     if (turn === generation.current) setState("idle");
   }
@@ -79,12 +83,14 @@ export function useMic(onClip: (uri: string) => Promise<void>, onError: (message
       await stopSpeaking();
       if (!(await micAllowed())) throw new Error("blocked");
       await setMic(true);
-      const rec = await startRecorder();
+      const rec = await startRecorder(metering);
       if (turn !== generation.current) {
         await close(rec);
         return;
       }
       recording.current = rec;
+      levels.current = [];
+      if (metering) meter.current = setInterval(() => { const db = rec.status().metering; if (typeof db === "number") levels.current.push(db); }, METER_MS);
       setState("recording");
       timer.current = setTimeout(() => void stop(), maxMs);
     } catch {

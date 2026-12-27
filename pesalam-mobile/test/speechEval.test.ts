@@ -101,7 +101,7 @@ describe("Tamil & Tanglish speech evaluator", () => {
   it("keeps a slip inside a sentence as close, never exact", () => {
     const res = evaluateSpeech("வீடு ரொம்ப அளகா இருக்கு", phrase("வீடு ரொம்ப அழகா இருக்கு"));
     assert.equal(res.tier, "close");
-    assert.deepEqual(res.missedWords, ["azhaga"]);
+    assert.deepEqual(res.missedWords, ["azhagā"]);
   });
 
   it("accepts every lesson phrase, its romanisation and its variants", () => {

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { askPaatti, transcribeDetailed, type ChatLine } from "../../lib/api";
+import { guide } from "../../lib/roman";
 import { CHAT_TURNS, MISSIONS, tamilShare, type Mission, type Say } from "../../lib/challenges";
 import { playSfx } from "../../lib/sfx";
 import { PALETTE } from "../../lib/theme";
@@ -128,7 +129,7 @@ function Talk({ mission, won, left, showRoman, onStart, onWin, onExit }: Props &
         <View style={[p.words, { justifyContent: "flex-start" }]}>
           {reply.ta.split(/\s+/).map((w, i) => <View key={i} style={[p.word, i === lit && p.now]}><Text style={p.ta}>{w}</Text></View>)}
         </View>
-        {showRoman && !!reply.roman && <Text style={p.roman}>{reply.roman}</Text>}
+        {showRoman && <Text style={p.roman}>{guide(reply.ta, reply.roman)}</Text>}
         {(english || end) && <Text style={p.lead}>{reply.en}</Text>}
       </Pressable>
       {!end && <View style={p.row}>

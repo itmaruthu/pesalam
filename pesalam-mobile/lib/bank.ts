@@ -24,7 +24,7 @@ export type Bank = {
 export type Item = { id: string; icon: string; ta: string; name: string; price: number; about: string; kind: "help" | "treasure" };
 export const SHOP: Item[] = [
   { id: "meal", icon: "🍱", ta: "கட்டுச்சோறு", name: "Travel meal", price: 60, kind: "help", about: "Packed rice for the road. Pays for one more lesson today." },
-  { id: "oil", icon: "🪔", ta: "விளக்கெண்ணெய்", name: "Lamp oil", price: 80, kind: "help", about: "Keeps your streak lamp burning for one missed day. Hold up to 3." },
+  { id: "oil", icon: "🪔", ta: "தீப எண்ணெய்", name: "Lamp oil", price: 80, kind: "help", about: "Keeps your streak lamp burning for one missed day. Hold up to 3." },
   { id: "pot", icon: "🏺", ta: "பானை", name: "Keezhadi pot", price: 80, kind: "treasure", about: "Potters at Keezhadi scratched names in Tamil letters on pots like this." },
   { id: "salt", icon: "🧂", ta: "உப்பு", name: "Salt of the shore", price: 60, kind: "treasure", about: "Salt makers called umanar carried salt inland in carts, says Sangam poetry." },
   { id: "drum", icon: "🥁", ta: "முரசு", name: "Royal drum", price: 150, kind: "treasure", about: "A king’s murasu was so honoured that it had its own bed." },

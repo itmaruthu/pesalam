@@ -70,7 +70,7 @@ export const CHAPTERS: Chapter[] = [
         { ta: "அவர் தன் போர்வையை மயிலுக்குக் கொடுத்தார்.", en: "He gave his shawl to the peacock." },
       ],
       questions: [
-        { ta: "பேகன் யாரைப் பார்த்தார்?", en: "Whom did Pegan see?", answer: 0, options: [
+        { ta: "பேகன் எதைப் பார்த்தார்?", en: "What did Pegan see?", answer: 0, options: [
           { ta: "ஒரு மயிலை", en: "A peacock" }, { ta: "ஒரு மீனை", en: "A fish" }, { ta: "ஒரு மாட்டை", en: "A cow" }] },
         { ta: "பேகன் என்ன நினைத்தார்?", en: "What did Pegan think?", answer: 2, options: [
           { ta: "மயிலுக்குப் பசிக்கிறது", en: "The peacock is hungry" }, { ta: "மயில் பேசுகிறது", en: "The peacock is talking" }, { ta: "மயிலுக்குக் குளிர்கிறது", en: "The peacock is cold" }] },
@@ -116,14 +116,14 @@ export const CHAPTERS: Chapter[] = [
       lines: [
         { ta: "காவிரி ஒரு பெரிய ஆறு.", en: "The Kaveri is a big river." },
         { ta: "நிறைய மழை வந்தால், தண்ணீர் வயலுக்குள் வரும்.", en: "If a lot of rain comes, water enters the fields." },
-        { ta: "கரிகாலன் ஒரு சோழ மன்னர். அவர் கல்லால் ஒரு அணை கட்டினார்.", en: "Karikalan was a Chola king. He built a dam with stone." },
+        { ta: "கரிகாலன் ஒரு சோழ மன்னர். அவர் கல்லால் ஓர் அணை கட்டினார்.", en: "Karikalan was a Chola king. He built a dam with stone." },
         { ta: "அதன் பெயர் கல்லணை. அது இன்றும் இருக்கிறது.", en: "Its name is Kallanai. It is there even today." },
       ],
       questions: [
         { ta: "காவிரி என்ன?", en: "What is the Kaveri?", answer: 2, options: [
-          { ta: "ஒரு மலை", en: "A mountain" }, { ta: "ஒரு ஊர்", en: "A town" }, { ta: "ஒரு ஆறு", en: "A river" }] },
+          { ta: "ஒரு மலை", en: "A mountain" }, { ta: "ஓர் ஊர்", en: "A town" }, { ta: "ஓர் ஆறு", en: "A river" }] },
         { ta: "கரிகாலன் என்ன கட்டினார்?", en: "What did Karikalan build?", answer: 0, options: [
-          { ta: "ஒரு அணை", en: "A dam" }, { ta: "ஒரு கப்பல்", en: "A ship" }, { ta: "ஒரு தேர்", en: "A chariot" }] },
+          { ta: "ஓர் அணை", en: "A dam" }, { ta: "ஒரு கப்பல்", en: "A ship" }, { ta: "ஒரு தேர்", en: "A chariot" }] },
         { ta: "அணை இன்றும் இருக்கிறதா?", en: "Is the dam still there today?", answer: 1, options: [
           { ta: "இல்லை", en: "No" }, { ta: "ஆம், இருக்கிறது", en: "Yes, it is" }, { ta: "தெரியாது", en: "Not known" }] },
       ],
@@ -140,13 +140,13 @@ export const CHAPTERS: Chapter[] = [
       title: "The bowl that never emptied", kind: "Literature", source: "The epic Manimekalai",
       lines: [
         { ta: "மணிமேகலை புகார் நகரத்துப் பெண்.", en: "Manimekalai was a young woman from the city of Puhar." },
-        { ta: "அவளிடம் ஒரு அதிசயப் பாத்திரம் இருந்தது. அதன் பெயர் அமுதசுரபி.", en: "She had a magic bowl. Its name was Amudhasurabhi." },
+        { ta: "அவளிடம் ஓர் அதிசயப் பாத்திரம் இருந்தது. அதன் பெயர் அமுதசுரபி.", en: "She had a magic bowl. Its name was Amudhasurabhi." },
         { ta: "பாத்திரத்தில் சோறு குறையவே இல்லை.", en: "The rice in the bowl never became less." },
         { ta: "பசித்த எல்லாருக்கும் அவள் சோறு கொடுத்தாள்.", en: "She gave rice to everyone who was hungry." },
       ],
       questions: [
         { ta: "மணிமேகலையிடம் என்ன இருந்தது?", en: "What did Manimekalai have?", answer: 1, options: [
-          { ta: "ஒரு தேர்", en: "A chariot" }, { ta: "ஒரு அதிசயப் பாத்திரம்", en: "A magic bowl" }, { ta: "ஒரு மயில்", en: "A peacock" }] },
+          { ta: "ஒரு தேர்", en: "A chariot" }, { ta: "ஓர் அதிசயப் பாத்திரம்", en: "A magic bowl" }, { ta: "ஒரு மயில்", en: "A peacock" }] },
         { ta: "பாத்திரத்தில் எது குறையவில்லை?", en: "What never became less?", answer: 0, options: [
           { ta: "சோறு", en: "Rice" }, { ta: "மீன்", en: "Fish" }, { ta: "உப்பு", en: "Salt" }] },
         { ta: "அவள் யாருக்குச் சோறு கொடுத்தாள்?", en: "Whom did she feed?", answer: 2, options: [
@@ -189,7 +189,7 @@ export const CHAPTERS: Chapter[] = [
     scroll: {
       title: "The fruit of long life", kind: "Literature", source: "Adhiyaman and Avvaiyar, Purananuru 91",
       lines: [
-        { ta: "அதியமானுக்கு ஒரு அரிய நெல்லிக்கனி கிடைத்தது.", en: "Adhiyaman got a rare gooseberry." },
+        { ta: "அதியமானுக்கு ஓர் அரிய நெல்லிக்கனி கிடைத்தது.", en: "Adhiyaman got a rare gooseberry." },
         { ta: "அதைச் சாப்பிட்டால் நீண்ட காலம் வாழலாம்.", en: "Whoever eats it can live for a long time." },
         { ta: "ஆனால் அவர் அதைச் சாப்பிடவில்லை.", en: "But he did not eat it." },
         { ta: "அவர் அதைப் புலவர் ஔவையாருக்குக் கொடுத்தார்.", en: "He gave it to the poet Avvaiyar." },

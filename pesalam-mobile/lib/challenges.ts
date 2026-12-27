@@ -1,5 +1,6 @@
 import type { LookId } from "./cast.ts";
 import type { PlaceId } from "../components/stage/Places";
+import { guided } from "./roman.ts";
 import { evaluateSpeech, type SpeechEvaluation } from "./speechEval.ts";
 
 /** Three speaking challenges with no script to repeat. */
@@ -14,7 +15,7 @@ export const CHAT_TURNS = 8; // The same limit is enforced by the server.
 /** Goal ids match firebase/functions/speaking.js, which judges them. */
 export type Goal = { id: string; label: string; idea: Say };
 export type Mission = { id: string; icon: string; title: string; brief: string; place: PlaceId; open: Say; goals: Goal[] };
-export const MISSIONS: Mission[] = [
+export const MISSIONS: Mission[] = guided<Mission[]>([
   {
     id: "beach", icon: "🌊", title: "Let me go to the beach!", place: "thinnai",
     brief: "You want to go to the beach this evening. Paatti worries. Talk her into it.",
@@ -55,7 +56,7 @@ export const MISSIONS: Mission[] = [
       { id: "ate", label: "Tell her what you ate or drank", idea: { ta: "நான் இன்னும் சாப்பிடல", roman: "Naan innum saapidala", en: "I have not eaten yet" } },
     ],
   },
-];
+]);
 
 /** How much was said in Tamil, 0 to 100. The recogniser writes English words in English letters. */
 export function tamilShare(texts: string[]): number {
@@ -67,13 +68,13 @@ export function tamilShare(texts: string[]): number {
 
 /** `variants` are the textbook spellings the recogniser may write for the same spoken words. */
 export type Twister = Say & { id: string; icon: string; tip: string; variants: string[] };
-export const TWISTERS: Twister[] = [
+export const TWISTERS: Twister[] = guided<Twister[]>([
   { id: "shirt", variants: ["யாரு தச்ச சட்டை எங்க தாத்தா தச்ச சட்டை", "யார் தைச்ச சட்டை எங்க தாத்தா தைச்ச சட்டை"], icon: "👕", ta: "யாரு தச்ச சட்ட எங்க தாத்தா தச்ச சட்ட", roman: "Yaaru thachcha satta enga thaaththaa thachcha satta", en: "Whose stitched shirt? The shirt our grandfather stitched.", tip: "ச்ச is a sharp ‘ch’, ட்ட is a hard ‘t’ with the tongue curled back." },
   { id: "baby", variants: ["பச்சை குழந்தை வாழைப்பழத்துக்கு விம்மி விம்மி அழுதுச்சு", "பச்சை குழந்தை வாழைப்பழத்துக்கு விம்மி விம்மி அழுதது"], icon: "🍌", ta: "பச்ச குழந்தை வாழைப்பழத்துக்கு விம்மி விம்மி அழுதுச்சு", roman: "Pachcha kuzhandhai vaazhaippazhaththukku vimmi vimmi azhudhuchu", en: "The little baby sobbed and sobbed for a banana.", tip: "Every ழ curls the tongue back without touching the roof of the mouth." },
   { id: "banana", variants: ["ஏழைக் கிழவன் வாழைப்பழத் தோல் வழுக்கி விழுந்தான்"], icon: "🧓", ta: "ஏழை கிழவன் வாழைப்பழ தோல் வழுக்கி விழுந்தான்", roman: "Ezhai kizhavan vaazhaippazha thol vazhukki vizhundhaan", en: "The poor old man slipped on a banana skin and fell.", tip: "Six ழ in one line. Keep each one soft." },
   { id: "fox", variants: ["ஓடுற நரியில ஒரு நரி கிழ நரி கிழ நரி முதுகுல ஒரு பிடி நரை முடி", "ஓடுற நரியில ஒரு நரி கிழட்டு நரி கிழட்டு நரி முதுகுல ஒரு பிடி நரை முடி"], icon: "🦊", ta: "ஓடுற நரியில ஒரு நரி கிழ நரி கிழ நரி முதுகுல ஒரு பிடி நர முடி", roman: "Odura nariyila oru nari kizha nari kizha nari mudhugula oru pidi nara mudi", en: "Of the running foxes one is an old fox; on the old fox’s back is a fistful of grey hair.", tip: "Do not let நரி (fox) turn into நர (grey)." },
   { id: "wave", variants: ["கடலோரத்தில அலை உருளுது பிரளுது தத்தளிக்குது தாளம் போடுது", "கடலோரத்தில் அலை உருளுது புரளுது தத்தளிக்குது தாளம் போடுது"], icon: "🌊", ta: "கடலோரத்துல அலை உருளுது பிரளுது தத்தளிக்குது தாளம் போடுது", roman: "Kadalorathula alai uruludhu piraludhu thaththalikkudhu thaalam podudhu", en: "On the shore the wave rolls, tumbles, struggles and beats a rhythm.", tip: "Let ளு roll into து, like the wave itself." },
-];
+]);
 
 export type Timed = { text: string; start: number | null; end: number | null };
 export type Medal = "gold" | "silver" | "bronze";
@@ -104,7 +105,7 @@ export function judgeRun(t: Twister, transcript: string, words: Timed[]): Run {
 
 export type Secret = Say & { id: string };
 export type Scroll = { id: string; icon: string; title: string; place: PlaceId; them: LookId; who: string; secrets: Secret[] };
-export const SCROLLS: Scroll[] = [
+export const SCROLLS: Scroll[] = guided<Scroll[]>([
   {
     id: "home", icon: "🏠", title: "Messages home", place: "thinnai", them: "amma", who: "Amma", secrets: [
       { id: "hungry", en: "I am hungry.", ta: "எனக்கு பசிக்குது", roman: "Enakku pasikkudhu" },
@@ -129,7 +130,7 @@ export const SCROLLS: Scroll[] = [
       { id: "amma", en: "Don’t tell Amma.", ta: "அம்மா கிட்ட சொல்லாதீங்க", roman: "Amma kitta sollaadheenga" },
     ],
   },
-];
+]);
 export const MATCH = 0.6; // How sure the judge must be that the meaning is the same.
 /** Speaking English would pass the meaning check, so at least half must be Tamil. */
 export const isTamilEnough = (transcript: string) => tamilShare([transcript]) >= 50;

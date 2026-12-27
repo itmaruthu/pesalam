@@ -8,6 +8,8 @@ export type SpeechEvaluation = {
   matchedWords: string[];
   missedWords: string[];
   feedback: string;
+  /** The word was understood, but the recogniser wrote a sister letter (ன for ண). Worth one more listen. */
+  listenFor?: string;
 };
 
 const TAMIL_VOWELS: Record<string, string> = {
@@ -110,6 +112,7 @@ const TAMIL_SOUNDS: Record<string, string> = {
 const LATIN_SOUNDS: [string, Sounds][] = [
   ["ndr", ["n", "r"]], ["ngk", ["ng", "k"]], ["nch", ["nj", "s"]],
   ["ng", ["ng", "k"]], ["nk", ["ng", "k"]], ["nj", ["nj", "s"]],
+  ["ā", ["aa"]], ["ī", ["ii"]], ["ū", ["uu"]], ["ē", ["ee"]], ["ō", ["oo"]], ["tr", ["t", "t", "r"]],
   ["aa", ["aa"]], ["ii", ["ii"]], ["ee", ["ii"]], ["uu", ["uu"]], ["oo", ["uu"]],
   ["ai", ["ai"]], ["au", ["au"]], ["ae", ["ee"]],
   ["zh", ["zh"]], ["lh", ["L"]], ["th", ["t"]], ["dh", ["t"]], ["sh", ["s"]], ["ch", ["s"]],
@@ -159,10 +162,10 @@ const foldForLatin = (list: Sounds) =>
 const SOFT = 0.5;
 const SOFT_SWAPS = new Set(["l|L", "l|zh", "L|zh", "u|o", "i|e", "ai|a"]);
 
-function swapCost(heard: string, target: string, latin: boolean, hard: number): number {
+function swapCost(heard: string, target: string, casual: boolean, hard: number): number {
   if (heard === target) return 0;
   // Casual Tanglish often writes a long vowel short, but not the reverse.
-  if (latin && LONG_TO_SHORT[target] === heard) return 0;
+  if (casual && LONG_TO_SHORT[target] === heard) return 0;
   const h = LONG_TO_SHORT[heard] ?? heard;
   const t = LONG_TO_SHORT[target] ?? target;
   return h === t || SOFT_SWAPS.has(`${h}|${t}`) || SOFT_SWAPS.has(`${t}|${h}`) ? SOFT : hard;
@@ -186,7 +189,8 @@ function soundDistance(heard: Sounds, target: Sounds, latin: boolean, hard: numb
     const curr = [prev[0] + extra];
     for (let j = 0; j < target.length; j++) {
       curr.push(Math.min(
-        prev[j] + swapCost(heard[i], target[j], latin, hard),
+        prev[j] + // In a very short word the length is the word: pal (tooth), paal (milk).
+        swapCost(heard[i], target[j], latin && target.length > 3, hard),
         prev[j + 1] + extra,
         curr[j] + missing(j)
       ));
@@ -290,6 +294,21 @@ function scoreAgainstReference(heard: string[], ref: string[], alternates: strin
   };
 }
 
+const SISTERS = [new Set("ணனந"), new Set("ரற")];
+/** The first letter that came back as its sister (தன்னி for தண்ணி). Null when any accepted spelling matches fully. */
+function sisterLetter(heard: string, accepted: string[]): { heard: string; want: string } | null {
+  const h = words(heard).join(" ");
+  let found: { heard: string; want: string } | null = null;
+  for (const text of accepted) {
+    const w = words(text).join(" ");
+    if (h === w) return null;
+    if (found || h.length !== w.length) continue;
+    const at = [...w].map((c, i) => i).filter((i) => h[i] !== w[i]);
+    if (at.every((i) => SISTERS.some((s) => s.has(h[i]) && s.has(w[i])))) found = { heard: h[at[0]], want: w[at[0]] };
+  }
+  return found;
+}
+
 /**
  * Evaluates a user's STT transcript against a target Tamil phrase (script, romanization,
  * and optional colloquial variants) and returns 3-tier non-shaming feedback.
@@ -315,6 +334,7 @@ export function evaluateSpeech(
   const displayWords = target.roman.replace(/\([^)]*\)/g, " ").split(/\s+/).filter(Boolean);
   const romanWords = words(target.roman);
 
+  const listenFor = sisterLetter(heard, [target.ta, ...(target.variants ?? [])]);
   let best: Match = { score: 0, matchedWords: [], missedWords: displayWords, near: false };
   for (const text of [target.ta, target.roman, ...(target.variants ?? [])]) {
     const ref = words(text);
@@ -334,7 +354,10 @@ export function evaluateSpeech(
       heard,
       matchedWords: best.matchedWords,
       missedWords: best.missedWords,
-      feedback: "Spot on! Kili heard you loud and clear.",
+      feedback: listenFor
+        ? `Word understood! Kili wrote it with ${listenFor.heard}. Listen once more for ${listenFor.want}.`
+        : "Spot on! Kili heard you loud and clear.",
+      ...(listenFor ? { listenFor: listenFor.want } : {}),
     };
   }
   // Above 60 so that dropping one word of three passes, but replacing it does not.

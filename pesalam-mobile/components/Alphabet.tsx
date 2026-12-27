@@ -233,7 +233,7 @@ function Lesson({index,guide,owned,complete,again,next,skip}:{skip:()=>void;inde
         <Text style={s.roman}>{keyOpen?"Hide sound guide ↑":"How do I read these sounds? ↓"}</Text>
       </Pressable>}
       {guide&&keyOpen&&<Text style={{color:ink,fontSize:15,lineHeight:23}}>
-        {"ā ī ū ē ō  ·  Hold the vowel longer.\nṭ ḍ ṇ ḷ  ·  Curl the tongue tip back.\nṅ  ·  ng in sing     ñ  ·  ny in canyon\nḻ  ·  Curl back without touching the roof.\nṉ  ·  n behind your teeth     ṟ  ·  strong r\nc  ·  ch or s, depending on the word.\nḵ  ·  ஃ changes the sound that follows."}
+        {"ā ī ū ē ō  ·  Hold the vowel longer.\nT D  (ட)  ·  Curl the tongue tip back.\nN  (ண)   L  (ள)  ·  Curl back and touch the roof.\nzh  (ழ)  ·  Curl back, but touch nothing.\nn  (ன, ந)   l  (ல)  ·  Tongue near the teeth.\nth dh  (த)  ·  Tongue on the teeth, no hiss.\nR  (ற)  ·  A strong r. ற்ற sounds like tr.\nh  (ஃ)  ·  A small breath before the next sound."}
       </Text>}
       <View style={s.tabs}>
         <Button label="← Listen again" action={()=>go(step)}/>

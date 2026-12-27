@@ -9,7 +9,7 @@ export function fuse(base: string, vowel: string) {
 
 export const worlds = [
   { name: "Arambam", icon: "🪺", goal: "Find Kili’s nest", tiles: ["கூ","டு"], clue: "Nest", ask: "என் கூடு எங்கே?", reply: "இதோ உன் கூடு!", meaning: "Here’s your nest!", building: "🏡" },
-  { name: "Kurinji", icon: "🦌", goal: "Guide a lost deer home", tiles: ["மா","ன்"], clue: "Deer", ask: "யார் வழி தவறியது?", reply: "மான் வழி தவறியது.", meaning: "The deer got lost.", building: "🌲" },
+  { name: "Kurinji", icon: "🦌", goal: "Guide a lost deer home", tiles: ["மா","ன்"], clue: "Deer", ask: "எது வழி தவறியது?", reply: "மான் வழி தவறியது.", meaning: "The deer got lost.", building: "🌲" },
   { name: "Mullai", icon: "👵", goal: "Visit Grandma", tiles: ["பா","ட்","டி"], clue: "Grandma", ask: "யாரைப் பார்க்கலாம்?", reply: "பாட்டியைப் பார்க்கலாம்.", meaning: "Let’s see Grandma.", building: "🛖" },
   { name: "Marutham", icon: "🥛", goal: "Bring milk for Pongal", tiles: ["பா","ல்"], clue: "Milk", ask: "என்ன ஊற்றலாம்?", reply: "பால் ஊற்றலாம்.", meaning: "Let’s pour milk.", building: "🐄" },
   { name: "Neithal", icon: "🐟", goal: "Help a fisher sell the catch", tiles: ["மீ","ன்"], clue: "Fish", ask: "என்ன வாங்கலாம்?", reply: "மீன் வாங்கலாம்.", meaning: "Let’s buy fish.", building: "🛶" },
