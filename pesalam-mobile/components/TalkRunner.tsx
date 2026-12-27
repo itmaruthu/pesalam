@@ -8,6 +8,7 @@ import { evaluateSpeech, type SpeechEvaluation } from "../lib/speechEval";
 import { replyChoices, TALK_WORDS, type Line, type Talk } from "../lib/talks";
 import { PALETTE } from "../lib/theme";
 import { useMic } from "../lib/useMic";
+import { KiliSays, useHome, useSound, useT } from "./HomeLanguage";
 import { BouncyButton, ConfettiBurst, PulseRing } from "./MotionPrimitives";
 import { SpeechReaction } from "./SpeechReaction";
 import { Stage, type Doing } from "./stage/Stage";
@@ -36,6 +37,8 @@ export function TalkRunner({ talk, showRoman, replay, next, onSpoke, onWrote, on
   onNext: () => void;
   onExit: () => void;
 }) {
+  const t = useT(), sound = useSound(), hindi = useHome() === "hi" && t(talk.title) !== talk.title;
+  const say2 = (l: Line) => sound(l.ta, l.roman);
   const [step, setStep] = useState(LISTEN);
   const [at, setAt] = useState(0); // Listen counts lines; the other steps count exchanges.
   const [wrong, setWrong] = useState<string[]>([]);
@@ -58,7 +61,7 @@ export function TalkRunner({ talk, showRoman, replay, next, onSpoke, onWrote, on
   const [read, setRead] = useState(false); // English appears once the Tamil has been heard.
   const wait = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const lines = talk.turns.flatMap((t) => [{ line: t.them, me: false }, { line: t.me, me: true }]);
+  const lines = talk.turns.flatMap((x) => [{ line: x.them, me: false }, { line: x.me, me: true }]);
   const turn = talk.turns[Math.min(at, talk.turns.length - 1)];
   const say = (line: Line, me: boolean, slow = false, after?: () => void) =>
     void voice.say(line.ta, me ? "me" : "them", me ? "kid" : talk.voice, { slow, after });
@@ -136,18 +139,18 @@ export function TalkRunner({ talk, showRoman, replay, next, onSpoke, onWrote, on
   const stage = (height: number, children?: React.ReactNode) => (
     <Stage place={place} them={scene.them} meDoes={meDoes} themDoes={themDoes} speaking={voice.speaking} mouth={voice.mouth} height={height}
       meHere={begun || scene.enters === "them"} themHere={begun || scene.enters === "me"} curtain={begun}
-      label={begun ? `${talk.title}. ${act.note}` : `${talk.title}, behind a curtain`}>{children}</Stage>
+      label={begun ? `${t(talk.title)}. ${t(act.note)}` : `${t(talk.title)}, behind a curtain`}>{children}</Stage>
   );
 
   /** What is being said, with a tail to the speaker. Tamil and Tanglish light up word by word, then the English appears. */
   const caption = (line: Line, me: boolean, english: boolean) => {
-    const tamil = line.ta.split(/\s+/), roman = line.roman.split(/\s+/);
+    const tamil = line.ta.split(/\s+/), roman = say2(line).split(/\s+/);
     const lit = voice.speaking === (me ? "me" : "them") ? voice.word : -1;
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel={`${me ? "You" : talk.who}: ${line.ta}. ${english ? line.en : ""} Tap to hear.`}
+      <Pressable accessibilityRole="button" accessibilityLabel={`${t(me ? "You" : talk.who)}: ${line.ta}. ${english ? t(line.en) : ""}${hindi ? "" : " Tap to hear."}`}
         onPress={() => { if (wait.current) clearTimeout(wait.current); setPaused(true); say(line, me, false, () => setRead(true)); }} style={[s.caption, me && s.captionMe]}>
         <View style={[s.tail, me ? { left: "24%", borderBottomColor: PALETTE.leafGreen } : { right: "24%", borderBottomColor: PALETTE.gold }]} />
-        <Text style={[s.speaker, me && { color: PALETTE.leafDark }]}>{me ? "You" : talk.who}  🔊</Text>
+        <Text style={[s.speaker, me && { color: PALETTE.leafDark }]}>{t(me ? "You" : talk.who)}  🔊</Text>
         <View style={s.said}>
           {tamil.map((w, i) => (
             <View key={i} style={[s.saidWord, i === lit && s.saidNow]}>
@@ -156,7 +159,7 @@ export function TalkRunner({ talk, showRoman, replay, next, onSpoke, onWrote, on
             </View>
           ))}
         </View>
-        <Text style={[s.saidEn, !english && { opacity: 0 }]}>{line.en}</Text>
+        <Text style={[s.saidEn, !english && { opacity: 0 }]}>{t(line.en)}</Text>
       </Pressable>
     );
   };
@@ -166,21 +169,21 @@ export function TalkRunner({ talk, showRoman, replay, next, onSpoke, onWrote, on
       <View style={s.outer}>
         <ConfettiBurst triggerKey={1} />
         <ScrollView contentContainerStyle={s.page}>
-          <Stage place={place} them={scene.them} meDoes={{ gesture: "laugh", mood: "happy" }} themDoes={{ gesture: "bless", mood: "happy" }} speaking={null} height={wide * 0.66} still label={scene.close} />
-          <Text style={s.narrate}>{scene.close}</Text>
+          <Stage place={place} them={scene.them} meDoes={{ gesture: "laugh", mood: "happy" }} themDoes={{ gesture: "bless", mood: "happy" }} speaking={null} height={wide * 0.66} still label={t(scene.close)} />
+          <Text style={s.narrate}>{t(scene.close)}</Text>
           <Text style={s.stars} accessibilityLabel={`${hearts} hearts`}>{"❤️".repeat(hearts)}{"🤍".repeat(Math.max(0, talk.turns.length * 2 - hearts))}</Text>
-          <Text style={s.done}>அருமை! You did it!</Text>
-          <Text style={s.can}>In Tamil, you can now {talk.can}.</Text>
-          <Text style={s.prize}>{replay ? "Good practice!" : `🪙 +${REWARD.lesson} kaasu saved`}  ·  🎙️ {spoken}/{talk.turns.length * 2} said aloud</Text>
+          <Text style={s.done}>{t("அருமை! You did it!")}</Text>
+          <Text style={s.can}>{t(`In Tamil, you can now ${talk.can}.`)}</Text>
+          <Text style={s.prize}>{t(replay ? "Good practice!" : `🪙 +${REWARD.lesson} kaasu saved`)}  ·  🎙️ {t(`${spoken}/${talk.turns.length * 2} said aloud`)}</Text>
           <View style={s.swap}>
-            <Text style={s.label}>SAME SENTENCE, NEW WORDS</Text>
-            <Text style={s.tip}>Tap to hear, then say it. Change one word and you can say much more.</Text>
+            <Text style={s.label}>{t("SAME SENTENCE, NEW WORDS")}</Text>
+            <Text style={s.tip}>{t("Tap to hear, then say it. Change one word and you can say much more.")}</Text>
             {talk.swap.map((l) => (
               <Pressable key={l.ta} accessibilityRole="button" accessibilityLabel={`Hear ${l.ta}`} style={s.swapRow} onPress={() => say(l, true)}>
                 <Text style={{ fontSize: 20 }}>🔊</Text>
                 <View style={{ flex: 1 }}>
                   <Text style={s.ta}>{l.ta}</Text>
-                  <Text style={s.en}>{showRoman ? `${l.roman} · ` : ""}{l.en}</Text>
+                  <Text style={s.en}>{showRoman ? `${say2(l)} · ` : ""}{t(l.en)}</Text>
                 </View>
               </Pressable>
             ))}
@@ -192,7 +195,7 @@ export function TalkRunner({ talk, showRoman, replay, next, onSpoke, onWrote, on
               <Text style={s.go}>Next: {next.icon} {next.title} · 👛 {LESSON_FEE}</Text>
             </BouncyButton>
           )}
-          <Pressable accessibilityRole="button" style={s.link} onPress={onExit}><Text style={s.linkText}>All conversations</Text></Pressable>
+          <Pressable accessibilityRole="button" style={s.link} onPress={onExit}><Text style={s.linkText}>{t("All conversations")}</Text></Pressable>
         </View>
       </View>
     );
@@ -200,7 +203,9 @@ export function TalkRunner({ talk, showRoman, replay, next, onSpoke, onWrote, on
   const total = step === LISTEN ? lines.length : step === WRITE ? 1 : talk.turns.length;
   const word = TALK_WORDS[talk.id];
   const now = lines[at] ?? lines[0];
-  const romans = turn.me.roman.split(/\s+/);
+  const romans = say2(turn.me).split(/\s+/);
+  /** Feedback names the missed words in Tanglish; here they get the letters the learner reads. */
+  const inLetters = (text: string) => turn.me.roman.split(/\s+/).reduce((all, w, i) => all.split(w).join(romans[i] ?? w), text);
   const speaking = step === LEARN || step === SPEAK;
   return (
     <View style={s.outer}>
@@ -210,29 +215,30 @@ export function TalkRunner({ talk, showRoman, replay, next, onSpoke, onWrote, on
           {STEPS.map((x, i) => (
             <View key={x.name} style={{ flex: 1 }}>
               <View style={s.track}><View style={[s.fill, { width: `${i < step ? 100 : i > step ? 0 : (at / total) * 100}%` }]} /></View>
-              <Text style={[s.stepName, i === step && s.stepNow]}>{x.name}</Text>
+              <Text style={[s.stepName, i === step && s.stepNow]}>{t(x.name)}</Text>
             </View>
           ))}
         </View>
       </View>
       <View style={s.theatre}>
         {stage(step === LISTEN ? wide * 0.83 : wide * 0.57, <>
-          {begun && step === LISTEN && <View pointerEvents="none" style={s.direction}><Text style={s.directionText}>{arrived ? act.note : scene.open}</Text></View>}
+          {begun && step === LISTEN && <View pointerEvents="none" style={s.direction}><Text style={s.directionText}>{t(arrived ? act.note : scene.open)}</Text></View>}
           {step > LISTEN && step < WRITE && <View pointerEvents="none" style={s.heartBox}><Text style={s.heartText}>❤️ {hearts}</Text></View>}
         </>)}
       </View>
       <ScrollView ref={scroll} contentContainerStyle={s.page}>
         {!begun ? <View style={s.poster}>
-          <Text style={s.posterTitle}>{talk.icon} {talk.title}</Text>
-          <Text style={s.narrate}>{scene.open}</Text>
-          <Text style={s.tip}>After this scene you can {talk.can} in Tamil.</Text>
-        </View> : step === LISTEN ? (arrived ? caption(now.line, now.me, read) : <Text style={s.tip}>{STEPS[0].tip}</Text>)
-          : <Text style={s.tip}>{STEPS[step].tip}</Text>}
+          <Text style={s.posterTitle}>{talk.icon} {t(talk.title)}</Text>
+          <Text style={s.narrate}>{t(scene.open)}</Text>
+          {hindi && <View style={{ alignItems: "center" }}><KiliSays text={t(scene.open)} /></View>}
+          <Text style={s.tip}>{t(`After this scene you can ${talk.can} in Tamil.`)}</Text>
+        </View> : step === LISTEN ? (arrived ? caption(now.line, now.me, read) : <Text style={s.tip}>{t(STEPS[0].tip)}</Text>)
+          : <Text style={s.tip}>{t(STEPS[step].tip)}</Text>}
         {step === LEARN && <>
           {caption(turn.them, false, true)}
           <View style={s.learn}>
-            <Text style={s.label}>YOU SAY</Text>
-            <Text style={s.learnEn}>{turn.me.en}</Text>
+            <Text style={s.label}>{t("YOU SAY")}</Text>
+            <Text style={s.learnEn}>{t(turn.me.en)}</Text>
             <View style={s.words}>
               {turn.me.ta.split(/\s+/).map((w, i) => (
                 <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Hear the word ${w}`} style={s.word}
@@ -243,13 +249,13 @@ export function TalkRunner({ talk, showRoman, replay, next, onSpoke, onWrote, on
               ))}
             </View>
             <View style={s.row}>
-              <Pressable accessibilityRole="button" style={s.link} onPress={() => say(turn.me, true)}><Text style={s.linkText}>🔊 Hear it</Text></Pressable>
-              <Pressable accessibilityRole="button" style={s.link} onPress={() => say(turn.me, true, true)}><Text style={s.linkText}>🐢 Slowly</Text></Pressable>
+              <Pressable accessibilityRole="button" style={s.link} onPress={() => say(turn.me, true)}><Text style={s.linkText}>{t("🔊 Hear it")}</Text></Pressable>
+              <Pressable accessibilityRole="button" style={s.link} onPress={() => say(turn.me, true, true)}><Text style={s.linkText}>{t("🐢 Slowly")}</Text></Pressable>
             </View>
           </View>
         </>}
         {step === WRITE && <>
-          <Text style={[s.learnEn, { textAlign: "center" }]}>{word.ta}{showRoman ? ` · ${word.roman}` : ""} · {word.en}</Text>
+          <Text style={[s.learnEn, { textAlign: "center" }]}>{word.ta}{showRoman ? ` · ${say2(word)}` : ""} · {t(word.en)}</Text>
           <WritePad text={word.ta} onHear={() => say(word, true, true)} onDone={(outcome) => {
             if (answered) return;
             if (outcome !== "miss") onWrote(word.ta);
@@ -257,15 +263,15 @@ export function TalkRunner({ talk, showRoman, replay, next, onSpoke, onWrote, on
             setNote(outcome === "miss" ? "Good try. Come back any time to write it again." : "You wrote it yourself!");
             setAnswered(true);
           }} />
-          {!!note && <Text accessibilityLiveRegion="polite" style={s.tip}>{note}</Text>}
+          {!!note && <Text accessibilityLiveRegion="polite" style={s.tip}>{t(note)}</Text>}
         </>}
         {(step === CHOOSE || step === SPEAK) && (answered ? caption(turn.me, true, true) : caption(turn.them, false, hint || wrong.length > 0))}
         {(step === CHOOSE || step === SPEAK) && !answered && (
           <Pressable accessibilityRole="button" accessibilityLabel="Say slower please, and hear it slowly" style={s.slow} onPress={() => say(turn.them, false, true)}>
-            <Text style={s.linkText}>🐢 மெதுவா பேசுங்க · Slower, please</Text>
+            <Text style={s.linkText}>{t("🐢 மெதுவா பேசுங்க · Slower, please")}</Text>
           </Pressable>
         )}
-        {(step === CHOOSE || step === SPEAK) && !answered && <View style={s.cue}><Text style={s.label}>YOU WANT TO SAY</Text><Text style={s.cueText}>{turn.me.en}</Text></View>}
+        {(step === CHOOSE || step === SPEAK) && !answered && <View style={s.cue}><Text style={s.label}>{t("YOU WANT TO SAY")}</Text><Text style={s.cueText}>{t(turn.me.en)}</Text></View>}
 
         {step === CHOOSE && !answered && replyChoices(talk, at).map((o) => {
           const bad = wrong.includes(o.ta);
@@ -276,8 +282,8 @@ export function TalkRunner({ talk, showRoman, replay, next, onSpoke, onWrote, on
                 else { playSfx("wrong"); setWrong([...wrong, o.ta]); }
               }}>
               <Text style={s.ta}>{o.ta}</Text>
-              {showRoman && <Text style={s.roman}>{o.roman}</Text>}
-              {bad && <Text style={s.en}>✕ This means “{o.en}”</Text>}
+              {showRoman && <Text style={s.roman}>{say2(o)}</Text>}
+              {bad && <Text style={s.en}>{t(`✕ This means “${o.en}”`)}</Text>}
             </Pressable>
           );
         })}
@@ -286,13 +292,13 @@ export function TalkRunner({ talk, showRoman, replay, next, onSpoke, onWrote, on
           {step === LEARN ? null : hint
             ? <View style={s.hint}>
                 <Text style={s.ta}>{turn.me.ta}</Text>
-                {showRoman && <Text style={s.roman}>{turn.me.roman}</Text>}
+                {showRoman && <Text style={s.roman}>{say2(turn.me)}</Text>}
                 <View style={s.row}>
-                  <Pressable accessibilityRole="button" style={s.link} onPress={() => say(turn.me, true)}><Text style={s.linkText}>🔊 Hear it</Text></Pressable>
-                  <Pressable accessibilityRole="button" style={s.link} onPress={() => say(turn.me, true, true)}><Text style={s.linkText}>🐢 Slowly</Text></Pressable>
+                  <Pressable accessibilityRole="button" style={s.link} onPress={() => say(turn.me, true)}><Text style={s.linkText}>{t("🔊 Hear it")}</Text></Pressable>
+                  <Pressable accessibilityRole="button" style={s.link} onPress={() => say(turn.me, true, true)}><Text style={s.linkText}>{t("🐢 Slowly")}</Text></Pressable>
                 </View>
               </View>
-            : <Pressable accessibilityRole="button" style={s.link} onPress={() => setHint(true)}><Text style={s.linkText}>💡 Show me the Tamil</Text></Pressable>}
+            : <Pressable accessibilityRole="button" style={s.link} onPress={() => setHint(true)}><Text style={s.linkText}>{t("💡 Show me the Tamil")}</Text></Pressable>}
           <View style={s.micWrap}>
             <PulseRing active={recording} color={PALETTE.coral} size={88} />
             <Pressable accessibilityRole="button" accessibilityLabel={recording ? "Stop and check" : "Record your voice"} style={[s.mic, recording && s.micOn]}
@@ -303,31 +309,31 @@ export function TalkRunner({ talk, showRoman, replay, next, onSpoke, onWrote, on
         </>}
         {speaking && <>
           {result && <SpeechReaction tier={result.tier} />}
-          <Text accessibilityLiveRegion="polite" style={s.tip}>{recording ? "Speak now. Tap to stop." : note || (answered ? "" : step === LEARN ? "Tap the mic and say it." : "Tap the mic and reply.")}</Text>
-          {result && (!result.passed || !!result.listenFor) && <Text style={s.tip}>{result.feedback}</Text>}
-          {mic.clip && mic.state === "idle" && <Pressable accessibilityRole="button" style={s.link} onPress={() => void voice.own(mic.clip!)}><Text style={s.linkText}>👂 Hear yourself</Text></Pressable>}
+          <Text accessibilityLiveRegion="polite" style={s.tip}>{t(recording ? "Speak now. Tap to stop." : note || (answered ? "" : step === LEARN ? "Tap the mic and say it." : "Tap the mic and reply."))}</Text>
+          {result && (!result.passed || !!result.listenFor) && <Text style={s.tip}>{t(hindi ? inLetters(result.feedback) : result.feedback)}</Text>}
+          {mic.clip && mic.state === "idle" && <Pressable accessibilityRole="button" style={s.link} onPress={() => void voice.own(mic.clip!)}><Text style={s.linkText}>{t("👂 Hear yourself")}</Text></Pressable>}
         </>}
       </ScrollView>
       <View style={s.foot}>
         {!begun ? (
-          <BouncyButton onPress={() => setBegun(true)} color={PALETTE.gold} lipColor={PALETTE.goldDark}><Text style={[s.go, { color: PALETTE.ink }]}>▶ Open the curtain</Text></BouncyButton>
+          <BouncyButton onPress={() => setBegun(true)} color={PALETTE.gold} lipColor={PALETTE.goldDark}><Text style={[s.go, { color: PALETTE.ink }]}>{t("▶ Open the curtain")}</Text></BouncyButton>
         ) : step === LISTEN && at < total - 1 ? (
           <View style={s.controls}>
             <Pressable accessibilityRole="button" accessibilityLabel={paused ? "Play the scene" : "Pause the scene"} style={s.control}
-              onPress={() => { if (paused) setPaused(false); else { if (wait.current) clearTimeout(wait.current); voice.hush(); setRead(true); setPaused(true); } }}><Text style={s.controlText}>{paused ? "▶ Play" : "⏸ Pause"}</Text></Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Previous line" disabled={!at} style={[s.control, !at && { opacity: 0.4 }]} onPress={() => { voice.hush(); if (wait.current) clearTimeout(wait.current); setPaused(false); setAt(Math.max(0, at - 1)); }}><Text style={s.controlText}>↶ Back</Text></Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Next line" style={s.control} onPress={() => { if (!arrived) return setArrived(true); voice.hush(); if (wait.current) clearTimeout(wait.current); setPaused(false); setAt(at + 1); }}><Text style={s.controlText}>Next →</Text></Pressable>
+              onPress={() => { if (paused) setPaused(false); else { if (wait.current) clearTimeout(wait.current); voice.hush(); setRead(true); setPaused(true); } }}><Text style={s.controlText}>{t(paused ? "▶ Play" : "⏸ Pause")}</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Previous line" disabled={!at} style={[s.control, !at && { opacity: 0.4 }]} onPress={() => { voice.hush(); if (wait.current) clearTimeout(wait.current); setPaused(false); setAt(Math.max(0, at - 1)); }}><Text style={s.controlText}>{t("↶ Back")}</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Next line" style={s.control} onPress={() => { if (!arrived) return setArrived(true); voice.hush(); if (wait.current) clearTimeout(wait.current); setPaused(false); setAt(at + 1); }}><Text style={s.controlText}>{t("Next →")}</Text></Pressable>
           </View>
         ) : step === LISTEN || answered ? (
           <BouncyButton onPress={forward} color={PALETTE.maroon} lipColor={PALETTE.maroonDark}>
-            <Text style={s.go}>{at < total - 1 ? "Next →" : ["Learn my lines →", "Now I’ll choose →", "Act the scene →", "Write a word →", "Finish →"][step]}</Text>
+            <Text style={s.go}>{t(at < total - 1 ? "Next →" : ["Learn my lines →", "Now I’ll choose →", "Act the scene →", "Write a word →", "Finish →"][step])}</Text>
           </BouncyButton>
         ) : speaking && !recording ? (
           <Pressable accessibilityRole="button" style={s.link} onPress={() => { setHint(false); setAnswered(true); say(turn.me, true); setNote("Say it aloud with the voice."); setResult(null); }}>
-            <Text style={s.linkText}>I can’t use the mic now</Text>
+            <Text style={s.linkText}>{t("I can’t use the mic now")}</Text>
           </Pressable>
         ) : step === WRITE ? (
-          <Pressable accessibilityRole="button" style={s.link} onPress={forward}><Text style={s.linkText}>Skip writing for now</Text></Pressable>
+          <Pressable accessibilityRole="button" style={s.link} onPress={forward}><Text style={s.linkText}>{t("Skip writing for now")}</Text></Pressable>
         ) : null}
       </View>
     </View>

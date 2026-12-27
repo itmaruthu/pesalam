@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { useT } from "./HomeLanguage";
 import { PALETTE } from "../lib/theme";
 import { BouncyButton } from "./MotionPrimitives";
 
@@ -30,15 +31,16 @@ export function PaattiCall({ meaning, turn, answered, onAnswer, say }: {
   say: Say;
 }) {
   const [ask, english] = ASKS[turn % ASKS.length];
+  const t = useT();
   const [busy, setBusy] = useState(false);
   return (
     <View style={s.stage}>
-      <Text style={s.name}>Paatti {answered ? "· on the call" : "is calling…"}</Text>
+      <Text style={s.name}>{t(answered ? "Paatti · on the call" : "Paatti is calling…")}</Text>
       {answered ? (
         <View style={s.bubble}>
           <Text style={s.ask}>{ask}</Text>
-          <Text style={s.english}>{english}</Text>
-          <Text style={s.meaning}>How do you say “{meaning}”?</Text>
+          <Text style={s.english}>{t(english)}</Text>
+          <Text style={s.meaning}>{t(`How do you say “${meaning}”?`)}</Text>
         </View>
       ) : (
         <BouncyButton
@@ -52,7 +54,7 @@ export function PaattiCall({ meaning, turn, answered, onAnswer, say }: {
           lipColor={PALETTE.leafDark}
           style={{ paddingHorizontal: 28 }}
         >
-          <Text style={s.answer}>📞 Answer</Text>
+          <Text style={s.answer}>{t("📞 Answer")}</Text>
         </BouncyButton>
       )}
     </View>

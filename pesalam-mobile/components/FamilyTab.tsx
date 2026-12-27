@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 
 import { resolvePhraseRegister, UNITS } from "../lib/lessons";
 import { speakTamil } from "../lib/api";
 import { localDateKey, type ProgressState } from "../lib/progress";
+import { useSound } from "./HomeLanguage";
 import { PALETTE } from "../lib/theme";
 import { KiliBanner } from "./KiliBanner";
 import { BouncyButton, ConfettiBurst } from "./MotionPrimitives";
@@ -13,6 +14,7 @@ type Props = {
 };
 
 export function FamilyTab({ progress, onCompleteMission }: Props) {
+  const sound = useSound();
   const [note, setNote] = useState("");
   const [usedLines, setUsedLines] = useState<string[]>([]);
   const [confettiKey, setConfettiKey] = useState(0);
@@ -75,7 +77,7 @@ export function FamilyTab({ progress, onCompleteMission }: Props) {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.ta}>{reg.ta}</Text>
-                {progress.prefs.showRoman && <Text style={s.roman}>{reg.roman}</Text>}
+                {progress.prefs.showRoman && <Text style={s.roman}>{sound(reg.ta, reg.roman)}</Text>}
                 <Text style={s.en}>{p.en}</Text>
               </View>
               <Pressable style={s.playPill} onPress={() => speakTamil(reg.ta, { slow: true })}>

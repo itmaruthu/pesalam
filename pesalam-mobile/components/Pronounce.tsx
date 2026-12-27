@@ -1,4 +1,5 @@
 import {TeacherFeedback} from "./TeacherFeedback";
+import {useT} from "./HomeLanguage";
 import React,{useEffect,useRef,useState} from "react";
 import {AppState,Pressable,Text,View} from "react-native";
 import {micAllowed,playSound,setMic,startRecorder,type Recorder,type Sound} from "../lib/audio";
@@ -12,6 +13,7 @@ async function dispose(uri:string|null){
 }
 
 export function Pronounce({checked,skip,teacher,text,tip,example,beforePlay}:{checked:(result:ResponseMood)=>number;skip:()=>void;teacher:Teacher;text:string;tip:string;example:string;beforePlay?:()=>void}){
+  const t=useT();
   const [level,move]=useState<number|null>(null);
   const [count,showCount]=useState(0);
   const [heard,report]=useState("");
@@ -139,7 +141,7 @@ export function Pronounce({checked,skip,teacher,text,tip,example,beforePlay}:{ch
   }
   return <View style={{gap:6}}>
     {count>0&&<Text accessibilityLiveRegion="polite" style={{color:"#744021",fontWeight:"700",textAlign:"center"}}>
-      {count===3?"Let’s explore the next letter! Come back to this one anytime.":count+" of 3 tries · We’ll move on after three tries."}
+      {t(count===3?"Let’s explore the next letter! Come back to this one anytime.":count+" of 3 tries · We’ll move on after three tries.")}
     </Text>}
     <TeacherFeedback last={count===3} level={level} teacher={teacher} target={text} mood={reaction} turn={turn} tip={tip}
       onReplay={()=>{if(reaction)void speakResponse(reaction,turn);}}/>
@@ -149,19 +151,19 @@ export function Pronounce({checked,skip,teacher,text,tip,example,beforePlay}:{ch
         return <Pressable key={i} accessibilityRole="button" disabled={disabled}
           onPress={()=>i===2 || i===3?record(i===2):play(i===1,i===4)}
           style={{backgroundColor:i===2?"#963346":"#175a60",paddingHorizontal:12,minHeight:48,justifyContent:"center",borderRadius:16,opacity:disabled?.5:1}}>
-          <Text style={{color:"white",fontWeight:"800"}}>{label}</Text>
+          <Text style={{color:"white",fontWeight:"800"}}>{t(label)}</Text>
         </Pressable>;
       })}
     </View>
-    {!!note&&<Text accessibilityLiveRegion="polite" style={{textAlign:"center",color:"#563e32"}}>{note}</Text>}
+    {!!note&&<Text accessibilityLiveRegion="polite" style={{textAlign:"center",color:"#563e32"}}>{t(note)}</Text>}
     {phase==="record"&&<Pressable accessibilityRole="button" onPress={()=>{say("Recording discarded.");void stop(false);}} style={{padding:12}}>
-      <Text style={{color:"#953345",textAlign:"center",fontWeight:"800"}}>Discard recording</Text>
+      <Text style={{color:"#953345",textAlign:"center",fontWeight:"800"}}>{t("Discard recording")}</Text>
     </Pressable>}
     {!!heard&&<View accessibilityLiveRegion="polite" style={{backgroundColor:"#fffaf0",borderRadius:14,padding:12,gap:6}}>
-      <Text style={{color:"#175a60",fontSize:17,fontWeight:"800"}}>Sarvam heard “{heard}”</Text>
-      <Text style={{color:"#173342",fontWeight:"700"}}>Target · {text}</Text>
-      <Text style={{color:"#45362a",fontSize:15}}>{coach(text,heard,tip,example)}</Text>
+      <Text style={{color:"#175a60",fontSize:17,fontWeight:"800"}}>{t(`Sarvam heard “${heard}”`)}</Text>
+      <Text style={{color:"#173342",fontWeight:"700"}}>{t("Target")} · {text}</Text>
+      <Text style={{color:"#45362a",fontSize:15}}>{t(coach(text,heard,tip,example))}</Text>
     </View>}
-    <Text style={{textAlign:"center",fontSize:12,color:"#675446"}}>Speak &amp; check sends up to 4 seconds to Sarvam and plays Tamil feedback. Record locally keeps it on this device.</Text>
+    <Text style={{textAlign:"center",fontSize:12,color:"#675446"}}>{t("Speak & check sends up to 4 seconds to Sarvam and plays Tamil feedback. Record locally keeps it on this device.")}</Text>
   </View>;
 }

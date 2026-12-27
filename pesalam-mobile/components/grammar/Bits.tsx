@@ -4,8 +4,8 @@ import { playFixed, speakTamil } from "../../lib/api";
 import { VOWEL_CLIPS } from "../../lib/grammar/vowelClips";
 import type { Example, Tone } from "../../lib/grammar/lessons";
 import { BOOK_ONLY, spokenOf } from "../../lib/grammar/spoken";
-import { romanise } from "../../lib/roman";
 import { PALETTE } from "../../lib/theme";
+import { useSound, useT } from "../HomeLanguage";
 
 export const TONE: Record<Tone, { ink: string; bg: string }> = {
   red: { ink: PALETTE.maroon, bg: "#FBE6E9" }, blue: { ink: PALETTE.indigo, bg: PALETTE.indigoBg }, green: { ink: PALETTE.leafDark, bg: PALETTE.leafBg },
@@ -25,27 +25,30 @@ export function Marked({ word, tone, style }: { word: Example; tone: Tone; style
 
 /** The written word, how to say it, what it means, and the form people use at home when that is different. */
 export function WordTile({ word, tone, old, guide = true }: { word: Example; tone: Tone; old?: boolean; guide?: boolean }) {
+  const t = useT(), sound = useSound();
   const home = spokenOf(word.ta), book = old || BOOK_ONLY.has(word.ta);
   return (
     <View style={[b.tile, { padding: 0, paddingHorizontal: 0, paddingVertical: 0 }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Hear ${word.ta}. ${word.en ?? ""}${book ? ". Book Tamil" : ""}`} style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 12, paddingVertical: 6 }} onPress={() => hear(word.ta)}>
         <Marked word={word} tone={tone} />
-        {guide && <Text style={b.say}>{romanise(word.ta)}</Text>}
-        {!!word.en && <Text style={b.en}>{word.en}</Text>}
-        {book && <Text style={[b.say, { color: "#8A5200" }]}>📜 Book Tamil</Text>}
+        {guide && <Text style={b.say}>{sound(word.ta)}</Text>}
+        {!!word.en && <Text style={b.en}>{t(word.en)}</Text>}
+        {book && <Text style={[b.say, { color: "#8A5200" }]}>{t("📜 Book Tamil")}</Text>}
       </Pressable>
       {!!home && !book && <Pressable accessibilityRole="button" accessibilityLabel={`At home: hear ${home}`} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 12, borderTopWidth: 1, borderColor: PALETTE.goldBorder }} onPress={() => hear(home)}>
-        <Text style={[b.en, { fontWeight: "800" }]}>🗣️ {home}{guide && <Text style={b.say}>  {romanise(home)}</Text>}</Text>
+        <Text style={[b.en, { fontWeight: "800" }]}>🗣️ {home}{guide && <Text style={b.say}>  {sound(home)}</Text>}</Text>
       </Pressable>}
     </View>
   );
 }
 
 export function RuleBox({ children, title = "THE RULE" }: { children: React.ReactNode; title?: string }) {
-  return <View style={b.rule}><Text style={b.label}>📏 {title}</Text><Text style={b.ruleText}>{children}</Text></View>;
+  const t = useT();
+  return <View style={b.rule}><Text style={b.label}>📏 {t(title)}</Text><Text style={b.ruleText}>{children}</Text></View>;
 }
 export function Tip({ children }: { children: React.ReactNode }) {
-  return <View style={b.tip}><Text style={[b.label, { color: PALETTE.leafDark }]}>💡 QUICK TIP</Text><Text style={b.ruleText}>{children}</Text></View>;
+  const t = useT();
+  return <View style={b.tip}><Text style={[b.label, { color: PALETTE.leafDark }]}>💡 {t("QUICK TIP")}</Text><Text style={b.ruleText}>{children}</Text></View>;
 }
 
 export const b = StyleSheet.create({

@@ -1,3 +1,4 @@
+import { useSound } from "../HomeLanguage";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { askPaatti, transcribeDetailed, type ChatLine } from "../../lib/api";
@@ -30,6 +31,7 @@ export function PaattiChat(props: Props) {
 }
 
 function Talk({ mission, won, left, showRoman, onStart, onWin, onExit }: Props & { mission: Mission }) {
+  const sound = useSound();
   const { width } = useWindowDimensions();
   const wide = Math.min(width, 540) - 24;
   const voice = useVoice();
@@ -129,7 +131,7 @@ function Talk({ mission, won, left, showRoman, onStart, onWin, onExit }: Props &
         <View style={[p.words, { justifyContent: "flex-start" }]}>
           {reply.ta.split(/\s+/).map((w, i) => <View key={i} style={[p.word, i === lit && p.now]}><Text style={p.ta}>{w}</Text></View>)}
         </View>
-        {showRoman && <Text style={p.roman}>{guide(reply.ta, reply.roman)}</Text>}
+        {showRoman && <Text style={p.roman}>{sound(reply.ta, guide(reply.ta, reply.roman))}</Text>}
         {(english || end) && <Text style={p.lead}>{reply.en}</Text>}
       </Pressable>
       {!end && <View style={p.row}>

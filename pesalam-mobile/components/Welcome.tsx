@@ -5,6 +5,9 @@ import { guessCountry } from "../lib/countries";
 import { CountrySelect } from "./CountrySelect";
 import { PALETTE } from "../lib/theme";
 import { PROLOGUE } from "../lib/story";
+import type { HomeLanguage } from "../lib/progress";
+import { useT } from "./HomeLanguage";
+import { HomePicker } from "./HomePicker";
 import { HeroPicker } from "./HeroPicker";
 import { BouncyButton, FloatingBob } from "./MotionPrimitives";
 
@@ -93,19 +96,24 @@ export function Login({ onAccount }: { onAccount: (account: Account) => Promise<
 }
 
 /** After the first login: choose who to be, then hear how the story begins. */
-export function Beginning({ scrolls, onReady }: { scrolls: string[]; onReady: (hero: string) => void }) {
+export function Beginning({ scrolls, home, onHome, onReady }: { scrolls: string[]; home: HomeLanguage; onHome: (home: HomeLanguage) => void; onReady: (hero: string) => void }) {
+  const t = useT();
   const [hero, setHero] = useState("");
   const [page, setPage] = useState(-1);
   if (page < 0)
     return (
       <View style={s.outer}>
         <ScrollView contentContainerStyle={s.page}>
-          <Text style={s.heading}>Who will you travel as?</Text>
-          <Text style={s.tag}>Choose a figure from Tamil history. You can change after you complete a whole land.</Text>
+          <View style={{ width: "100%", gap: 8, marginBottom: 26 }}>
+            <Text style={[s.label, { textAlign: "center" }]}>Which language do you know best?{"\n"}आप कौन सी भाषा सबसे अच्छी जानते हैं?</Text>
+            <HomePicker value={home} onPick={onHome} />
+          </View>
+          <Text style={s.heading}>{t("Who will you travel as?")}</Text>
+          <Text style={s.tag}>{t("Choose a figure from Tamil history. You can change after you complete a whole land.")}</Text>
           <HeroPicker value={hero} scrolls={scrolls} onPick={setHero} />
         </ScrollView>
         <View style={s.foot}>
-          <BouncyButton disabled={!hero} onPress={() => setPage(0)} color={PALETTE.maroon} lipColor={PALETTE.maroonDark}><Text style={s.go}>{hero ? "This is me →" : "Choose a figure"}</Text></BouncyButton>
+          <BouncyButton disabled={!hero} onPress={() => setPage(0)} color={PALETTE.maroon} lipColor={PALETTE.maroonDark}><Text style={s.go}>{t(hero ? "This is me →" : "Choose a figure")}</Text></BouncyButton>
         </View>
       </View>
     );
@@ -114,13 +122,13 @@ export function Beginning({ scrolls, onReady }: { scrolls: string[]; onReady: (h
     <View style={[s.outer, { backgroundColor: "#132539" }]}>
       <View style={s.night}>
         <Text style={s.moon}>{["🌊", "🍃", "🗺️", "👣"][page]}</Text>
-        <Text style={s.tale}>{PROLOGUE[page]}</Text>
+        <Text style={s.tale}>{t(PROLOGUE[page])}</Text>
       </View>
       <View style={s.foot}>
         <BouncyButton onPress={() => (last ? onReady(hero) : setPage(page + 1))} color={PALETTE.gold} lipColor={PALETTE.goldDark}>
-          <Text style={[s.go, { color: PALETTE.ink }]}>{last ? "Follow the footprints →" : "And then?"}</Text>
+          <Text style={[s.go, { color: PALETTE.ink }]}>{t(last ? "Follow the footprints →" : "And then?")}</Text>
         </BouncyButton>
-        {!last && <Pressable accessibilityRole="button" style={s.guest} onPress={() => onReady(hero)}><Text style={[s.guestText, { color: PALETTE.ivorySoft }]}>Skip</Text></Pressable>}
+        {!last && <Pressable accessibilityRole="button" style={s.guest} onPress={() => onReady(hero)}><Text style={[s.guestText, { color: PALETTE.ivorySoft }]}>{t("Skip")}</Text></Pressable>}
       </View>
     </View>
   );

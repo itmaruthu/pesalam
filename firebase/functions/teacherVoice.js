@@ -8,6 +8,7 @@ const CAST = {
   kid: { speaker: "nila_ta_customer", backup: "ishita", pitch: 0.12, temperature: 0.7 }, // the learner’s character in the scenes
   akka: { speaker: "thenmozhi_ta_customer", backup: "ishita", pitch: 0.03, temperature: 0.7 }, // women in the conversations
   anna: { speaker: "arun_ta_customer", backup: "ratan", pitch: 0, temperature: 0.7 }, // men in the conversations
+  kili: { speaker: "ritu_hi_kids", backup: "ritu", pitch: 0, temperature: 0.6, language: "hi-IN" }, // explains in Hindi to Hindi speakers
   valluvar: { speaker: "senthil_ta_documentary", backup: "ratan", pitch: -0.1, temperature: 0.6 },
 };
 
@@ -18,7 +19,7 @@ export function teacherPayload({ teacher, emotion, text, pace }) {
   const retry = emotion === "encourage";
   const mentor = teacher === "avvai" || teacher === "valluvar";
   return {
-    text, language_code: "ta-IN", model: "bulbul:v4-flash", output_audio_codec: "wav",
+    text, language_code: role.language ?? "ta-IN", model: "bulbul:v4-flash", output_audio_codec: "wav",
     speaker: role.speaker,
     pace: mentor && retry ? 0.8 : mentor && praise ? 0.95 : pace,
     pitch: role.pitch,

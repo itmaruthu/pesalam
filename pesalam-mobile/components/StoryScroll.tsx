@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { romanise } from "../lib/roman";
+import { useSound } from "./HomeLanguage";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { speakTamil } from "../lib/api";
 import { REWARD } from "../lib/bank";
@@ -20,6 +20,7 @@ export function StoryScroll({ chapter, replay, onFinish, onExit }: {
 }) {
   const { scroll, found } = chapter;
   const theme = TINAI_THEMES[chapter.tinai];
+  const sound = useSound();
   const [stage, setStage] = useState(-1); // -1 reading, then one per question, then the ending
   const [shown, setShown] = useState<number[]>([]);
   const [missed, setMissed] = useState<number[]>([]);
@@ -87,7 +88,7 @@ export function StoryScroll({ chapter, replay, onFinish, onExit }: {
             <View style={[s.word, { backgroundColor: theme.bg }]}>
               <Text style={s.wordLabel}>THE LEAF REMEMBERS</Text>
               <Text style={s.wordTa}>{found.ta}</Text>
-              <Text style={s.wordEn}>{romanise(found.ta)} · {found.en}</Text>
+              <Text style={s.wordEn}>{sound(found.ta)} · {found.en}</Text>
               <Pressable accessibilityRole="button" style={s.ear} onPress={() => read(found.ta, true)}><Text style={{ fontSize: 24 }}>🔊</Text></Pressable>
             </View>
             {!replay && <Text style={s.prize}>🪙 +{REWARD.land} kaasu · 🎭 1 avatar change{newHero ? ` · ${newHero.name} unlocked` : ""}</Text>}

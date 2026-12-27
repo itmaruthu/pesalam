@@ -18,6 +18,7 @@ import { PaattiCall, paattiEncourages, paattiPraises } from "./PaattiCall";
 import { evaluateSpeech, type SpeechEvaluation } from "../lib/speechEval";
 import { playSfx } from "../lib/sfx";
 import { KILI_RETRY_LINES, KILI_WIN_LINES, pickQuip, VICTORY_TITLES } from "../lib/kiliQuips";
+import { useHome, useSound, useT } from "./HomeLanguage";
 import { PALETTE } from "../lib/theme";
 import {
   BouncyButton,
@@ -62,6 +63,7 @@ export function LessonRunner({
   onExit,
   epilogue,
 }: Props) {
+  const sound = useSound();
   const [exercises, setExercises] = useState(planned);
   const [step, setStep] = useState(0);
   const [selected, setSelected] = useState<Phrase | null>(null);
@@ -96,6 +98,7 @@ export function LessonRunner({
   const tell = (text: string, { slow = false }: { slow?: boolean } = {}) => void voice.say(text, "them", "akka", { slow });
   const paatti = (text: string, emotion: string) => void voice.say(text, "them", "avvai", { emotion });
 
+  const t = useT(), hindi = useHome() === "hi";
   const ex = exercises[step];
   const turnSeed = ex ? [...ex.ph.ta].length : 0; // Varies Paatti’s small talk from lesson to lesson.
 
@@ -108,6 +111,14 @@ export function LessonRunner({
       bounciness: 8,
     }).start();
   }, [step, cardSlide]);
+
+  /** The voice check names Tamil words in English letters. Hindi learners read them in theirs. */
+  function inLetters(text: string) {
+    if (!hindi) return text;
+    const reg = resolvePhraseRegister(ex.ph, dialect), ta = reg.ta.split(/\s+/);
+    return reg.roman.split(/\s+/).map((w, i) => [w.replace(/[?!.,]/g, ""), sound((ta[i] ?? w).replace(/[?!.,]/g, ""))]).sort((a, b) => b[0].length - a[0].length)
+      .reduce((all, [w, hi]) => all.split(w).join(hi), text);
+  }
 
   function resetTurn() {
     voice.hush();
@@ -147,7 +158,7 @@ export function LessonRunner({
       setSessionXp((x) => x + xp);
       triggerWin(`+${xp} XP! ✍️`);
     }
-    setFeedback(xp ? `You wrote it yourself! +${xp} XP` : "Good effort! It will come back in review.");
+    setFeedback(xp ? `${t("You wrote it yourself!")} +${xp} XP` : t("Good effort! It will come back in review."));
     setChecked(true);
   }
 
@@ -157,14 +168,14 @@ export function LessonRunner({
     setSessionXp((x) => x + xp);
     triggerWin(`+${xp} XP! 🔗`);
     setIsPass(true);
-    setFeedback(slips === 0 ? `All matched, first try! +${xp} XP` : `All matched! +${xp} XP`);
+    setFeedback(`${t(slips === 0 ? "All matched, first try!" : "All matched!")} +${xp} XP`);
     setChecked(true);
   }
 
   const mic = useMic(
     async (uri) => {
       const stillHere = mic.currentTurn();
-      setStatusMsg("Listening with Sarvam…");
+      setStatusMsg(t("Listening with Sarvam…"));
       const res = await transcribeDetailed(uri);
       if (!stillHere()) return;
       if (!res.ok) {
@@ -179,7 +190,7 @@ export function LessonRunner({
         roman: reg.roman,
         variants: [...(ex.ph.variants ?? []), ex.ph.ta, ex.ph.roman],
       });
-      setStatusMsg(`Sarvam heard: “${evaluation.heard}”`);
+      setStatusMsg(t(`Sarvam heard: “${evaluation.heard}”`));
       gradeSpeech(evaluation);
     },
     (message) => {
@@ -206,9 +217,9 @@ export function LessonRunner({
     onRecordResult(ex.ph, evaluation.tier === "exact" ? "pass" : evaluation.tier === "close" ? "close" : "miss");
     if (!evaluation.passed) {
       setSpeakMisses((n) => n + 1);
-      triggerMiss("Try once more! 🦜");
+      triggerMiss(t("Try once more! 🦜"));
       setIsPass(false);
-      setFeedback(evaluation.feedback);
+      setFeedback(t(inLetters(evaluation.feedback)));
       if (ex.call) paattiEncourages(speakMisses, paatti);
       return;
     }
@@ -219,7 +230,7 @@ export function LessonRunner({
     triggerWin(ex.call && !hint ? `+${xp} XP! 🧠` : `+${xp} XP! 🎙️`);
     if (ex.call) paattiPraises(step + sessionXp, paatti);
     setIsPass(true);
-    setFeedback(`${evaluation.feedback} +${xp} XP`);
+    setFeedback(`${t(inLetters(evaluation.feedback))} +${xp} XP`);
     setChecked(true);
   }
 
@@ -266,7 +277,7 @@ export function LessonRunner({
       setSessionXp((x) => x + 5);
       triggerWin("+5 XP ✨");
       setIsPass(true);
-      setFeedback(`Letter “${ex.ph.letter?.char}” unlocked! Now let’s see a word with it. +5 XP`);
+      setFeedback(`${t(`Letter “${ex.ph.letter?.char}” unlocked! Now let’s see a word with it.`)} +5 XP`);
       setChecked(true);
       return;
     }
@@ -278,14 +289,14 @@ export function LessonRunner({
         setSessionXp((x) => x + 8);
         triggerWin("+8 XP! 🎯");
       } else {
-        triggerMiss("Aiyo! 🤭");
+        triggerMiss(t("Aiyo! 🤭"));
         askAgain();
       }
       setIsPass(ok);
       setFeedback(
         ok
-          ? `${pickQuip(KILI_WIN_LINES, step + sessionXp)} +8 XP`
-          : `That sound is “${targetChar}” (${ex.ph.letter?.sound}).`
+          ? `${t(pickQuip(KILI_WIN_LINES, step + sessionXp))} +8 XP`
+          : t(`That sound is “${targetChar}” (${ex.ph.letter?.sound}).`)
       );
       setChecked(true);
       return;
@@ -295,7 +306,7 @@ export function LessonRunner({
       setSessionXp((x) => x + 5);
       triggerWin("+5 XP 📖");
       setIsPass(true);
-      setFeedback("Good reading! Now let’s use them. +5 XP");
+      setFeedback(`${t("Good reading! Now let’s use them.")} +5 XP`);
       setChecked(true);
       return;
     }
@@ -305,7 +316,7 @@ export function LessonRunner({
       onRecordResult(ex.ph, "pass");
       triggerWin("+5 XP 📖");
       setIsPass(true);
-      setFeedback("Word & meaning unlocked! +5 XP");
+      setFeedback(`${t("Word & meaning unlocked!")} +5 XP`);
       setChecked(true);
       return;
     }
@@ -317,14 +328,14 @@ export function LessonRunner({
         setSessionXp((x) => x + 10);
         triggerWin("+10 XP! 🌟");
       } else {
-        triggerMiss("Plot twist! 😂");
+        triggerMiss(t("Plot twist! 😂"));
         askAgain();
       }
       setIsPass(ok);
       setFeedback(
         ok
-          ? `${pickQuip(KILI_WIN_LINES, step + sessionXp)} +10 XP`
-          : `${pickQuip(KILI_RETRY_LINES, step)} Meaning: “${ex.ph.en}”.`
+          ? `${t(pickQuip(KILI_WIN_LINES, step + sessionXp))} +10 XP`
+          : `${t(pickQuip(KILI_RETRY_LINES, step))} ${t(`Meaning: “${ex.ph.en}”.`)}`
       );
       setChecked(true);
       return;
@@ -337,11 +348,11 @@ export function LessonRunner({
         setSessionXp((x) => x + 10);
         triggerWin("+10 XP! ✏️");
       } else {
-        triggerMiss("So close! 🦜");
+        triggerMiss(t("So close! 🦜"));
         askAgain();
       }
       setIsPass(ok);
-      setFeedback(ok ? `${pickQuip(KILI_WIN_LINES, step + sessionXp)} +10 XP` : `The missing piece is “${ex.blank?.answer}”.`);
+      setFeedback(ok ? `${t(pickQuip(KILI_WIN_LINES, step + sessionXp))} +10 XP` : t(`The missing piece is “${ex.blank?.answer}”.`));
       setChecked(true);
       return;
     }
@@ -356,12 +367,12 @@ export function LessonRunner({
         setSessionXp((x) => x + 12);
         triggerWin("+12 XP! 🧩");
       } else {
-        triggerMiss("So close! 🦜");
+        triggerMiss(t("So close! 🦜"));
         askAgain();
       }
       setIsPass(ok);
       setFeedback(
-        ok ? `${pickQuip(KILI_WIN_LINES, step + 2)} +12 XP` : `Correct build: ${ex.ph.ta}`
+        ok ? `${t(pickQuip(KILI_WIN_LINES, step + 2))} +12 XP` : t(`Correct build: ${ex.ph.ta}`)
       );
       setChecked(true);
       return;
@@ -371,7 +382,7 @@ export function LessonRunner({
       mic.reset();
       setLater(true);
       setIsPass(true);
-      setFeedback("Good effort! Say it aloud once more — it will come back in review.");
+      setFeedback(t("Good effort! Say it aloud once more — it will come back in review."));
       setChecked(true);
     }
   }
@@ -388,24 +399,24 @@ export function LessonRunner({
               <Image source={require("../assets/kili.webp")} style={s.celebrateImg} />
             </FloatingBob>
             <View style={s.trophyBadge}>
-              <Text style={s.trophyBadgeText}>{victoryTitle}</Text>
+              <Text style={s.trophyBadgeText}>{t(victoryTitle)}</Text>
             </View>
-            <Text style={s.h2}>Sema! +{sessionXp + 20} XP! 🎉</Text>
+            <Text style={s.h2}>{t(`Sema! +${sessionXp + 20} XP! 🎉`)}</Text>
             <Text style={s.skillLine}>
-              🎧 Heard ✓   🎙️ Said {earned.includes("speak") ? "✓" : "later"}   ✍️ Wrote {earned.includes("write") ? "✓" : "later"}
+              🎧 {t("Heard")} ✓   🎙️ {t("Said")} {earned.includes("speak") ? "✓" : t("later")}   ✍️ {t("Wrote")} {earned.includes("write") ? "✓" : t("later")}
             </Text>
             {epilogue ?? <>
               <View style={s.mission}>
-                <Text style={s.missionTitle}>📞 Your Paatti lines are ready</Text>
+                <Text style={s.missionTitle}>{t("📞 Your Paatti lines are ready")}</Text>
                 {summaryPhrases.slice(0, 3).map((p) => (
                   <Text key={p.ta} style={s.summaryLine}>
-                    • {p.ta} {showRoman ? `(${p.roman})` : ""}
+                    • {p.ta} {showRoman ? `(${sound(p.ta, p.roman)})` : ""}
                   </Text>
                 ))}
               </View>
               <View style={{ width: "100%" }}>
                 <BouncyButton onPress={onExit} color={PALETTE.maroon} lipColor={PALETTE.maroonDark}>
-                  <Text style={s.primaryText}>Back to Tamilakam trail 🌿</Text>
+                  <Text style={s.primaryText}>{t("Back to Tamilakam trail 🌿")}</Text>
                 </BouncyButton>
               </View>
             </>}
@@ -456,17 +467,17 @@ export function LessonRunner({
   } else if (ex.type === "letter-quiz") {
     kiliLine = `Which Tamil letter makes the sound “${ex.ph.letter?.sound}”?`;
   } else if (ex.type === "learn" && ex.ph.letter) {
-    kiliLine = `Look! “${ex.ph.letter.char}” starts the real word “${ex.ph.ta}” (${ex.ph.en})!`;
+    kiliLine = `Look! “${ex.ph.letter.char}” ${ex.ph.ta.startsWith(ex.ph.letter.char) ? "starts" : "is in"} the real word “${ex.ph.ta}” (${ex.ph.en})!`;
   } else if (ex.type === "speak") {
     kiliLine = isRecording
       ? "Shhh — my feathers are tuned in! Tap stop when done."
-      : speechEval ? speechEval.feedback
+      : speechEval ? inLetters(speechEval.feedback)
       : ex.call ? (answered ? "No peeking! Tell Paatti in Tamil." : "Trrring! Pick up, it’s Paatti!")
       : "Speak in Tamil or Tanglish — Kili never judges an accent!";
   } else if (ex.type === "build") {
     kiliLine =
       ex.buildMode === "word"
-        ? `Snap the letters in order to form “${ex.ph.roman}” (${ex.ph.en})!`
+        ? `Snap the letters in order to form “${sound(ex.ph.ta, ex.ph.roman)}” (${ex.ph.en})!`
         : "Tap the word tiles in Tamil order (verb usually comes last!).";
   } else if (ex.type === "write") {
     kiliLine = ex.writeMode === "letter"
@@ -508,7 +519,7 @@ export function LessonRunner({
             <Text style={s.pillText}>✕</Text>
           </Pressable>
           <Text style={s.unitTitleSmall} numberOfLines={1}>
-            {title}
+            {t(title)}
           </Text>
           {combo >= 2 ? (
             <View style={[s.pill, s.comboPill]}>
@@ -524,7 +535,7 @@ export function LessonRunner({
         <View style={{ marginTop: 10 }}>
           <Journey land={land} steps={exercises.length} step={step} wins={confettiKey} misses={shakeKey} doing={doing} guest={guest} guestDoes={guestDoes}
             speaking={voice.speaking} mouth={voice.mouth}>
-            <View pointerEvents="none" style={s.kiliSays}><Text style={s.kiliSaysText} numberOfLines={3}>🦜 {kiliLine}</Text></View>
+            <View pointerEvents="none" style={s.kiliSays}><Text style={s.kiliSaysText} numberOfLines={3}>🦜 {t(kiliLine)}</Text></View>
           </Journey>
         </View>
 
@@ -533,7 +544,7 @@ export function LessonRunner({
             <Animated.View
               style={[s.card, { opacity: cardOpacity, transform: [{ translateX: cardTranslateX }] }]}
             >
-              <Text style={s.kicker}>{ex.again ? "One more try · " : ""}{kickerMap[ex.type]}</Text>
+              <Text style={s.kicker}>{ex.again ? `${t("One more try")} · ` : ""}{t(kickerMap[ex.type])}</Text>
 
               {ex.type === "letter" && ex.ph.letter && (
                 <Pressable
@@ -546,15 +557,15 @@ export function LessonRunner({
                   <ReactionPop triggerKey={letterPopKey}>
                     <View style={s.letterStage}>
                       <Text style={s.bigLetter}>{ex.ph.letter.char}</Text>
-                      <Text style={s.letterSound}>Sound: {ex.ph.letter.sound}</Text>
-                      <Text style={s.tapHint}>👆 Tap letter to hear & pop!</Text>
+                      <Text style={s.letterSound}>{t(`Sound: ${ex.ph.letter.sound}`)}</Text>
+                      <Text style={s.tapHint}>{t("👆 Tap letter to hear & pop!")}</Text>
                     </View>
                   </ReactionPop>
                 </Pressable>
               )}
 
               {ex.type === "letter-quiz" && ex.ph.letter && (
-                <Text style={s.meaning}>Tap the letter for “{ex.ph.letter.sound}”</Text>
+                <Text style={s.meaning}>{t(`Tap the letter for “${ex.ph.letter.sound}”`)}</Text>
               )}
 
               {/* The writing step hides the Tamil, or "from memory" would only be copying. */}
@@ -569,12 +580,12 @@ export function LessonRunner({
                 ex.type !== "letter-quiz" && (
                   <>
                     <Text style={s.phrase}>{activeReg.ta}</Text>
-                    {showRoman && <Text style={s.roman}>{activeReg.roman}</Text>}
+                    {showRoman && <Text style={s.roman}>{sound(activeReg.ta, activeReg.roman)}</Text>}
                   </>
                 )}
 
               {(ex.type === "learn" || (ex.type === "speak" && !ex.call) || ex.type === "build" || ex.type === "blank" || ex.writeMode === "word") && (
-                <Text style={s.meaning}>{ex.ph.en}</Text>
+                <Text style={s.meaning}>{t(ex.ph.en)}</Text>
               )}
 
               {ex.call && (
@@ -595,11 +606,11 @@ export function LessonRunner({
                   >
                     <Text style={s.listenText}>
                       🔊{" "}
-                      {ex.type === "letter" || ex.type === "letter-quiz"
+                      {t(ex.type === "letter" || ex.type === "letter-quiz"
                         ? "Hear letter"
                         : ex.type === "listen"
                           ? "Play Tamil"
-                          : "Listen"}
+                          : "Listen")}
                     </Text>
                   </BouncyButton>
                 </View>
@@ -616,7 +627,7 @@ export function LessonRunner({
                   lipColor={PALETTE.goldDark}
                   style={{ paddingHorizontal: 14 }}
                 >
-                  <Text style={s.slowText}>🐢 Slow</Text>
+                  <Text style={s.slowText}>🐢 {t("Slow")}</Text>
                 </BouncyButton>
               </View>}
 
@@ -634,11 +645,11 @@ export function LessonRunner({
                 <View style={s.noteBox}>
                   {activeReg.altTa && activeReg.altTa !== activeReg.ta && (
                     <Text style={s.bridgeText}>
-                      🌉 {activeReg.altLabel}: {activeReg.altTa}
-                      {showRoman && activeReg.altRoman ? ` (${activeReg.altRoman})` : ""}
+                      🌉 {t(activeReg.altLabel ?? "")}: {activeReg.altTa}
+                      {showRoman && activeReg.altRoman ? ` (${sound(activeReg.altTa, activeReg.altRoman)})` : ""}
                     </Text>
                   )}
-                  {ex.ph.note && <Text style={s.noteText}>💡 {ex.ph.note}</Text>}
+                  {ex.ph.note && <Text style={s.noteText}>💡 {t(ex.ph.note)}</Text>}
                 </View>
               )}
 
@@ -704,7 +715,7 @@ export function LessonRunner({
                           checked && isSel && !isRight && s.choiceWrong,
                         ]}
                       >
-                        <Text style={s.choiceText}>{o.en}</Text>
+                        <Text style={s.choiceText}>{t(o.en)}</Text>
                       </Pressable>
                     );
                   })}
@@ -716,7 +727,7 @@ export function LessonRunner({
                   <View style={s.tileSlotBox}>
                     {builtIndices.length === 0 ? (
                       <Text style={s.placeholderText}>
-                        Tap {ex.buildMode === "word" ? "letter tiles" : "word tiles"} below in order!
+                        {t(ex.buildMode === "word" ? "Tap letter tiles below in order!" : "Tap word tiles below in order!")}
                       </Text>
                     ) : (
                       <View style={s.tileWrap}>
@@ -777,28 +788,28 @@ export function LessonRunner({
                   </View>
                   <Text style={s.statusText}>
                     {isRecording
-                      ? "Speak now! Tap to stop, or it stops after 8 seconds."
-                      : statusMsg || (ex.call ? "Tap the mic and answer Paatti." : "Tap the mic and repeat the phrase.")}
+                      ? t("Speak now! Tap to stop, or it stops after 8 seconds.")
+                      : t(statusMsg) || t(ex.call ? "Tap the mic and answer Paatti." : "Tap the mic and repeat the phrase.")}
                   </Text>
                   {ex.call && !hint && !checked && (
                     <Pressable accessibilityRole="button" style={s.skipBtn} onPress={() => { mic.reset(); setHint(true); }}>
-                      <Text style={s.skipText}>💡 Show me the Tamil</Text>
+                      <Text style={s.skipText}>{t("💡 Show me the Tamil")}</Text>
                     </Pressable>
                   )}
                   {mic.clip && mic.state === "idle" && (
                     <Pressable accessibilityRole="button" style={s.skipBtn} onPress={() => void playClip(mic.clip!).catch(() => {})}>
-                      <Text style={s.skipText}>👂 Hear yourself</Text>
+                      <Text style={s.skipText}>{t("👂 Hear yourself")}</Text>
                     </Pressable>
                   )}
                   {speechEval && (
                     <View style={s.evalBox}>
                       <SpeechReaction tier={speechEval.tier}/>
                       {speechEval.matchedWords.length > 0 && (
-                        <Text style={s.goodSmall}>✓ Caught: {speechEval.matchedWords.join(", ")}</Text>
+                        <Text style={s.goodSmall}>{t(`✓ Caught: ${inLetters(speechEval.matchedWords.join(", "))}`)}</Text>
                       )}
                       {speechEval.missedWords.length > 0 && (
                         <Text style={s.mutedSmall}>
-                          Focus next on: {speechEval.missedWords.join(", ")}
+                          {t(`Focus next on: ${inLetters(speechEval.missedWords.join(", "))}`)}
                         </Text>
                       )}
                     </View>
@@ -806,7 +817,7 @@ export function LessonRunner({
                   {(micBlocked || backendOffline || speakMisses >= 2) && !checked && (
                     <Pressable style={s.skipBtn} onPress={() => handleCheck(true)}>
                       <Text style={s.skipText}>
-                        {micBlocked ? "No mic here — say it aloud and continue →" : backendOffline ? "Voice offline — continue lesson →" : "Good effort! Practise this one later →"}
+                        {t(micBlocked ? "No mic here — say it aloud and continue →" : backendOffline ? "Voice offline — continue lesson →" : "Good effort! Practise this one later →")}
                       </Text>
                     </Pressable>
                   )}
@@ -825,7 +836,7 @@ export function LessonRunner({
             lipColor={checked && isPass ? PALETTE.leafDark : PALETTE.maroonDark}
           >
             <Text style={s.primaryText}>
-              {checked ? "Continue →" : ex.type === "learn" || ex.type === "examples" || ex.type === "letter" ? "Got it! ✨" : "Check"}
+              {t(checked ? "Continue →" : ex.type === "learn" || ex.type === "examples" || ex.type === "letter" ? "Got it! ✨" : "Check")}
             </Text>
           </BouncyButton>}
         </View>

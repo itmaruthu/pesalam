@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { Say } from "../../lib/challenges";
 import { PALETTE } from "../../lib/theme";
 import type { MicState } from "../../lib/useMic";
+import { useSound } from "../HomeLanguage";
 import { PulseRing } from "../MotionPrimitives";
 
 /** The frame every challenge shares: a way out, a title, the page and one main action below. */
@@ -39,12 +40,13 @@ export function Mic({ state, onPress, disabled = false }: { state: MicState; onP
 
 /** A Tamil line to tap and hear. */
 export function Hear({ line, showRoman, onPress }: { line: Say; showRoman: boolean; onPress: () => void }) {
+  const sound = useSound();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Hear ${line.ta}. ${line.en}`} style={p.hear} onPress={onPress}>
       <Text style={{ fontSize: 20 }}>🔊</Text>
       <View style={{ flex: 1 }}>
         <Text style={p.ta}>{line.ta}</Text>
-        {showRoman && <Text style={p.roman}>{line.roman}</Text>}
+        {showRoman && <Text style={p.roman}>{sound(line.ta, line.roman)}</Text>}
         <Text style={p.en}>{line.en}</Text>
       </View>
     </Pressable>

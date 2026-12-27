@@ -1,5 +1,6 @@
 import React,{useEffect,useRef} from "react";
 import {AccessibilityInfo,Animated,StyleSheet,Text,View} from "react-native";
+import {useT} from "./HomeLanguage";
 import type {SpeechTier} from "../lib/speechEval";
 
 const reactions = {
@@ -9,6 +10,7 @@ const reactions = {
 };
 
 export function SpeechReaction({tier}:{tier:SpeechTier}){
+  const t=useT();
   const item=reactions[tier];
   const motion=useRef(new Animated.Value(0)).current;
   useEffect(()=>{
@@ -31,7 +33,7 @@ export function SpeechReaction({tier}:{tier:SpeechTier}){
     ]}]}>{item.face}</Animated.Text>
     <View style={{flex:1}}>
       <Text style={[s.title,{color:item.color}]}>{item.title}{tier==="exact"?" ✨":""}</Text>
-      <Text style={{fontWeight:"700",color:item.color}}>{item.line}</Text>
+      <Text style={{fontWeight:"700",color:item.color}}>{t(item.line)}</Text>
     </View>
   </View>;
 }

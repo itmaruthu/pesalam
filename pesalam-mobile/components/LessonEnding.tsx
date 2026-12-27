@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { NextStep } from "../lib/story";
 import { LESSON_FEE } from "../lib/bank";
+import { useT } from "./HomeLanguage";
 import { PALETTE } from "../lib/theme";
 import { BouncyButton } from "./MotionPrimitives";
 
@@ -9,19 +10,20 @@ import { BouncyButton } from "./MotionPrimitives";
 export function LessonEnding({ reward, beat, next, onNext, onMap }: {
   reward: number; beat: string; next: NextStep; onNext: () => void; onMap: () => void;
 }) {
+  const t = useT();
   return (
     <View style={{ width: "100%" }}>
-      <Text style={s.coins}>🪙 +{reward} kaasu saved</Text>
+      <Text style={s.coins}>{t(`🪙 +${reward} kaasu saved`)}</Text>
       <View style={s.leaf}>
-        <Text style={s.label}>AND THEN…</Text>
-        <Text style={s.beat}>{beat}</Text>
+        <Text style={s.label}>{t("AND THEN…")}</Text>
+        <Text style={s.beat}>{t(beat)}</Text>
       </View>
       {next && (
         <BouncyButton onPress={onNext} color={PALETTE.maroon} lipColor={PALETTE.maroonDark}>
-          <Text style={s.go}>{next.kind === "scroll" ? "📜 Open the scroll →" : `What happens next? → 👛 ${LESSON_FEE}`}</Text>
+          <Text style={s.go}>{next.kind === "scroll" ? t("📜 Open the scroll →") : `${t("What happens next?")} → 👛 ${LESSON_FEE}`}</Text>
         </BouncyButton>
       )}
-      <Pressable accessibilityRole="button" style={s.map} onPress={onMap}><Text style={s.mapText}>Back to the map</Text></Pressable>
+      <Pressable accessibilityRole="button" style={s.map} onPress={onMap}><Text style={s.mapText}>{t("Back to the map")}</Text></Pressable>
     </View>
   );
 }

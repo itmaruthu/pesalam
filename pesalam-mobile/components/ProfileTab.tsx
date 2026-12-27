@@ -6,6 +6,7 @@ import type { Account } from "../lib/account";
 import { avatarChanges, SHOP } from "../lib/bank";
 import { HEROES } from "../lib/heroes";
 import { SoundCheck } from "./SoundNotice";
+import { HomePicker } from "./HomePicker";
 import { HeroFace } from "./HeroFace";
 import { HeroPicker } from "./HeroPicker";
 import { PALETTE } from "../lib/theme";
@@ -75,8 +76,11 @@ export function ProfileTab({ progress, account, onAvatar, onLogOut, onUpdatePref
       <View style={s.card}>
         <Text style={s.kicker}>Preferences</Text>
 
+        <Text style={s.subLabel}>I know this language best</Text>
+        <View style={{ marginTop: 6, marginBottom: 10 }}><HomePicker value={progress.prefs.home} onPick={(home) => onUpdatePrefs({ home })} /></View>
+
         <View style={s.prefRow}>
-          <Text style={s.prefLabel}>Show romanised Tamil (Tanglish)</Text>
+          <Text style={s.prefLabel}>{progress.prefs.home === "hi" ? "Show Tamil in Hindi letters" : "Show romanised Tamil (Tanglish)"}</Text>
           <Switch
             value={progress.prefs.showRoman}
             onValueChange={(showRoman) => onUpdatePrefs({ showRoman })}

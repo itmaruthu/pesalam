@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Modal, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, G, Path, Text as SvgText } from "react-native-svg";
+import { useT } from "./HomeLanguage";
 import { playSfx } from "../lib/sfx";
 import { finished, follow, penPath, type PenPath } from "../lib/strokes";
 import { PALETTE } from "../lib/theme";
@@ -12,9 +13,10 @@ type Size = { width: number; height: number };
 const START: Progress = { stroke: 0, at: 0 };
 
 function Button({ label, onPress, bright = false }: { label: string; onPress: () => void; bright?: boolean }) {
+  const t = useT();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={[s.btn, bright && s.bright]}>
-      <Text style={[s.btnText, bright && { color: PALETTE.white }]}>{label}</Text>
+      <Text style={[s.btnText, bright && { color: PALETTE.white }]}>{t(label)}</Text>
     </Pressable>
   );
 }
@@ -85,6 +87,7 @@ export function WritePad({ text, onHear, onDone }: {
   onHear: () => void;
   onDone: (outcome: WritingOutcome) => void;
 }) {
+  const t = useT();
   const stages = useMemo(() => [
     ...letters(text).map((part) => ({ part, fromMemory: false })),
     ...writingParts(text).map((part) => ({ part, fromMemory: true })),
@@ -251,10 +254,10 @@ export function WritePad({ text, onHear, onDone }: {
                 {stages.map((_, i) => <View key={i} style={[s.dot, i < stage && s.dotDone, i === stage && s.dotNow]} />)}
               </View>
             </View>
-            <Text style={s.title}>{fromMemory ? "🧠 Write it from memory" : `✍️ Write  ${part}`}</Text>
+            <Text style={s.title}>{t(fromMemory ? "🧠 Write it from memory" : `✍️ Write  ${part}`)}</Text>
             {/* Fixed height, so changing words never move the page under a finger. */}
             <View style={s.tipBox}>
-              <Text accessibilityLiveRegion="polite" numberOfLines={2} style={[s.tip, written && s.good, !!warning && !written && s.warn]}>{tip}</Text>
+              <Text accessibilityLiveRegion="polite" numberOfLines={2} style={[s.tip, written && s.good, !!warning && !written && s.warn]}>{t(tip)}</Text>
             </View>
             <View
               {...pan.panHandlers}
@@ -276,13 +279,13 @@ export function WritePad({ text, onHear, onDone }: {
               {!guided && !fromMemory && <Text pointerEvents="none" style={s.model}>{part}</Text>}
               {fromMemory && comparing && (
                 <View pointerEvents="none" style={s.compare}>
-                  <Text style={s.compareLabel}>Model</Text>
+                  <Text style={s.compareLabel}>{t("Model")}</Text>
                   {model
                     ? <Svg width={220} height={130}><Letter pen={model} progress={{ stroke: model.strokes.length, at: 0 }} guide={false} /></Svg>
                     : <Text style={s.compareText}>{part}</Text>}
                 </View>
               )}
-              {fromMemory && !ink.length && <Text pointerEvents="none" style={s.empty}>Write here</Text>}
+              {fromMemory && !ink.length && <Text pointerEvents="none" style={s.empty}>{t("Write here")}</Text>}
             </View>
             <View style={s.row}>
               {comparing ? <>
@@ -301,7 +304,7 @@ export function WritePad({ text, onHear, onDone }: {
             <View style={s.skipRow}>
               {slips >= 5 && !written && !comparing && (
                 <Pressable accessibilityRole="button" onPress={() => { outcome.current = "miss"; next(); }}>
-                  <Text style={s.skipText}>Good effort! Practise this one later →</Text>
+                  <Text style={s.skipText}>{t("Good effort! Practise this one later →")}</Text>
                 </Pressable>
               )}
             </View>

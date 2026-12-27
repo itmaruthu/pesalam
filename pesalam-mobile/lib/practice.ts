@@ -79,10 +79,10 @@ const lines={
   },
   valluvar:{
     exact:[
-      ["நன்று! சரியாகச் சொன்னாய்!","Well done! You got it!"],
+      ["நன்று! சரியாகச் சொன்னாய்!","Well done! You said it correctly!"],
       ["மிக நன்று! தெளிவாகச் சொன்னாய்!","Very good! That sounded clear!"],
       ["சிறப்பு! உன் முயற்சி பலித்தது!","Excellent! Your practice paid off!"],
-      ["பாராட்டுகள்! இதே போல் தொடர்வோம்!","Congratulations! Let’s keep going!"],
+      ["பாராட்டுகள்! இதேபோல் தொடர்வோம்!","Congratulations! Let’s keep going!"],
     ],
     partial:[
       ["சரியான ஒலிக்கு அருகில் வந்துவிட்டாய். மீண்டும் கேள்.","You’re close to the sound. Listen again."],
@@ -94,7 +94,7 @@ const lines={
       ["மீண்டும் முயல்வோம். கவனமாகக் கேள்.","Let’s try again. Listen carefully."],
       ["முதலில் கேள். பிறகு திரும்பச் சொல்.","Listen first, then repeat."],
       ["ஒவ்வொரு ஒலியையும் கவனி. இப்போது சொல்.","Notice each sound. Now say it."],
-      ["நிதானம், மாணவச் செல்வமே. என்னுடன் சொல்.","Let’s practise slowly. Say it with me."],
+      ["நிதானம், மாணவச் செல்வமே. என்னுடன் சொல்.","Steady, dear student. Say it with me."],
     ],
   },
 } as const;

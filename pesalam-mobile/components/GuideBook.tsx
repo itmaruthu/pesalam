@@ -1,6 +1,7 @@
 import React from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { speakTamil, stopSpeaking } from "../lib/api";
+import { useSound, useT } from "./HomeLanguage";
 import { PALETTE } from "../lib/theme";
 
 type Row = { ta: string; roman: string; en: string };
@@ -8,6 +9,7 @@ export type GuideSection = { title: string; lines: Row[] };
 
 /** Example sentences to look at and listen to. Used in lessons and in the guidebooks. */
 export function SentenceList({ lines, showRoman }: { lines: Row[]; showRoman: boolean }) {
+  const sound = useSound(), t = useT();
   return (
     <View>
       {lines.map((l) => (
@@ -16,8 +18,8 @@ export function SentenceList({ lines, showRoman }: { lines: Row[]; showRoman: bo
           <Text style={{ fontSize: 18 }}>🔊</Text>
           <View style={{ flex: 1 }}>
             <Text style={s.ta}>{l.ta}</Text>
-            {showRoman && <Text style={s.roman}>{l.roman}</Text>}
-            <Text style={s.en}>{l.en}</Text>
+            {showRoman && <Text style={s.roman}>{sound(l.ta, l.roman)}</Text>}
+            <Text style={s.en}>{t(l.en)}</Text>
           </View>
         </Pressable>
       ))}
@@ -29,6 +31,7 @@ export function SentenceList({ lines, showRoman }: { lines: Row[]; showRoman: bo
 export function GuideBook({ title, sections, showRoman, onClose }: {
   title: string; sections: GuideSection[]; showRoman: boolean; onClose: () => void;
 }) {
+  const t = useT();
   const close = () => { void stopSpeaking(); onClose(); };
   const count = sections.reduce((n, x) => n + x.lines.length, 0);
   return (
@@ -36,13 +39,13 @@ export function GuideBook({ title, sections, showRoman, onClose }: {
       <View style={s.page}>
         <View style={s.top}>
           <View style={{ flex: 1 }}>
-            <Text style={s.label}>📖 GUIDEBOOK · {count} SENTENCES</Text>
-            <Text style={s.title}>{title}</Text>
+            <Text style={s.label}>{t(`📖 GUIDEBOOK · ${count} SENTENCES`)}</Text>
+            <Text style={s.title}>{t(title)}</Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Close guidebook" style={s.close} onPress={close}><Text style={s.closeText}>✕</Text></Pressable>
         </View>
         <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-          <Text style={s.en}>Tap a sentence to hear it.</Text>
+          <Text style={s.en}>{t("Tap a sentence to hear it.")}</Text>
           {sections.map((x) => (
             <View key={x.title} style={s.card}>
               <Text style={s.head}>{x.title}</Text>

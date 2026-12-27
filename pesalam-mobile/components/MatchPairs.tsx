@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { speakTamil } from "../lib/api";
 import type { Phrase } from "../lib/lessons";
 import { playSfx } from "../lib/sfx";
+import { useSound, useT } from "./HomeLanguage";
 import { PALETTE } from "../lib/theme";
 
 type Pick = { side: "ta" | "en"; ph: Phrase };
@@ -14,6 +15,7 @@ export function MatchPairs({ pairs, meanings, showRoman, onDone }: {
   showRoman: boolean;
   onDone: (slips: number) => void;
 }) {
+  const sound = useSound(), t = useT();
   const [picked, setPicked] = useState<Pick | null>(null);
   const [wrong, setWrong] = useState<Pick[]>([]);
   const [solved, setSolved] = useState<Phrase[]>([]);
@@ -51,8 +53,8 @@ export function MatchPairs({ pairs, meanings, showRoman, onDone }: {
         onPress={() => tap({ side, ph })}
         style={[s.tile, active && s.active, bad && s.bad, n >= 0 && s.solved]}
       >
-        <Text style={side === "ta" ? s.ta : s.en}>{side === "ta" ? ph.ta : ph.en}</Text>
-        {side === "ta" && showRoman && <Text style={s.roman}>{ph.roman}</Text>}
+        <Text style={side === "ta" ? s.ta : s.en}>{side === "ta" ? ph.ta : t(ph.en)}</Text>
+        {side === "ta" && showRoman && <Text style={s.roman}>{sound(ph.ta, ph.roman)}</Text>}
         {/* The number shows which two belong together, so colour is not the only sign. */}
         {n >= 0 && <Text style={s.badge}>✓ {n + 1}</Text>}
       </Pressable>

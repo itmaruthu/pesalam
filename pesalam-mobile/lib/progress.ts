@@ -17,7 +17,10 @@ export type SrsItem = {
   lastResult: "pass" | "close" | "miss";
 };
 
+/** The language the learner already speaks. */
+export type HomeLanguage = "en" | "hi";
 export type UserPrefs = {
+  home: HomeLanguage;
   showRoman: boolean;
   dialect: DialectMode;
   track: TrackFocus;
@@ -42,6 +45,7 @@ export type ProgressState = {
   talks: string[]; // daily conversations finished
   challenges: Challenges; // free talks, races and secret messages
   grammar: Grammar; // modules passed, best quiz scores and known flashcards
+  bridges: number; // times the bridges and traps were finished
   scrolls: string[]; // lands whose reading scroll is finished
   crossings: number;
   village: Village;
@@ -102,6 +106,7 @@ export function createInitialProgress(): ProgressState {
     talks: [],
     challenges: noChallenges(),
     grammar: noGrammar(),
+    bridges: 0,
     scrolls: [],
     crossings: 0,
     village: loadVillage(undefined),
@@ -117,6 +122,7 @@ export function createInitialProgress(): ProgressState {
     },
     srs: {},
     prefs: {
+      home: "en",
       showRoman: true,
       dialect: "spoken",
       track: "both",
@@ -182,6 +188,7 @@ export function migrateProgress(raw: unknown): ProgressState {
     talks: stringList(r.talks).filter((id) => TALKS.some((t) => t.id === id)),
     challenges: loadChallenges(r.challenges),
     grammar: loadGrammar(r.grammar),
+    bridges: typeof r.bridges === "number" && r.bridges > 0 ? Math.floor(r.bridges) : 0,
     scrolls: stringList(r.scrolls).filter((id) => CHAPTERS.some((c) => c.id === id)),
     crossings: typeof r.crossings === "number" && Number.isInteger(r.crossings)
       ? Math.max(0, Math.min(8, r.crossings)) : 0,
@@ -212,6 +219,7 @@ export function migrateProgress(raw: unknown): ProgressState {
       ? Object.fromEntries(Object.entries(r.srs as Record<string, SrsItem>).map(([ta, item]) => [REWORDED[ta] ?? ta, item]))
       : {},
     prefs: {
+      home: prefsRaw.home === "hi" ? "hi" : "en",
       showRoman: typeof prefsRaw.showRoman === "boolean" ? prefsRaw.showRoman : true,
       dialect: prefsRaw.dialect === "formal" ? "formal" : "spoken",
       track: prefsRaw.track === "pesu" || prefsRaw.track === "ezhuthu" ? prefsRaw.track : "both",

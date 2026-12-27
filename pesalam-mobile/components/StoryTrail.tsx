@@ -4,6 +4,7 @@ import type { Unit } from "../lib/lessons";
 import type { ProgressState } from "../lib/progress";
 import { beatsSeen, CHAPTERS, chapterOpen, chapterUnits, landCount, nextStep, nodeDone, type Chapter } from "../lib/story";
 import { EXAMPLES } from "../lib/examples";
+import { useHome, useSound, useT } from "./HomeLanguage";
 import { PALETTE, TINAI_THEMES } from "../lib/theme";
 import { GuideBook } from "./GuideBook";
 import { Actor } from "./stage/Actor";
@@ -31,6 +32,7 @@ export function StoryTrail({ progress, onLesson, onScroll }: {
   onLesson: (unit: Unit, index: number) => void;
   onScroll: (chapter: Chapter) => void;
 }) {
+  const t = useT(), sound = useSound(), hindi = useHome() === "hi";
   const step = nextStep(progress);
   const [openId, setOpenId] = useState<string | null | undefined>(undefined);
   const [guide, setGuide] = useState<Unit | null>(null);
@@ -54,8 +56,8 @@ export function StoryTrail({ progress, onLesson, onScroll }: {
               style={[s.banner, { backgroundColor: open ? theme.bg : PALETTE.disabledDark, borderBottomColor: open ? theme.lip : PALETTE.bronze }]}>
               <Text style={{ fontSize: 34 }}>{open ? c.icon : "🔒"}</Text>
               <View style={{ flex: 1 }}>
-                <Text style={[s.name, !open && s.dark]}>{c.ta} · {c.name}</Text>
-                <Text style={[s.sub, !open && s.dark]}>{open ? c.land : `Finish ${CHAPTERS[n - 1].name} to find the way here`}</Text>
+                <Text style={[s.name, !open && s.dark]}>{c.ta} · {t(c.name)}</Text>
+                <Text style={[s.sub, !open && s.dark]}>{t(open ? c.land : `Finish ${CHAPTERS[n - 1].name} to find the way here`)}</Text>
               </View>
               {open && <Text style={s.count}>{done ? "🏆" : `${finished}/${total}`}</Text>}
             </Pressable>
@@ -63,14 +65,14 @@ export function StoryTrail({ progress, onLesson, onScroll }: {
             {shown && (
               <View style={s.inside}>
                 <Stage place={c.tinai as PlaceId} them="paatti" themHere={false} meDoes={{ gesture: "wave", mood: "happy" }} themDoes={{ gesture: "rest", mood: "calm" }} speaking={null} height={190} still label={`${c.name}, ${c.land}`} />
-                <Text style={s.story}>{c.arrival}</Text>
-                {beats.length > 0 && <Text style={s.last}>So far: {beats.at(-1)}</Text>}
+                <Text style={s.story}>{t(c.arrival)}</Text>
+                {beats.length > 0 && <Text style={s.last}>{t(`So far: ${beats.at(-1)}`)}</Text>}
                 {units.map((u) => (
                   <View key={u.id}>
                     <View style={[s.unitBar, { backgroundColor: theme.bg }]}>
-                      <Text style={s.unitName}>{u.icon} {u.title.split("·").slice(1).join("·").trim()}</Text>
+                      <Text style={s.unitName}>{u.icon} {t(u.title.split("·").slice(1).join("·").trim())}</Text>
                       <Pressable accessibilityRole="button" accessibilityLabel={`Guidebook for ${u.title}`} style={s.guide} onPress={() => setGuide(u)}>
-                        <Text style={s.guideText}>📖 Guide</Text>
+                        <Text style={s.guideText}>📖 {t("Guide")}</Text>
                       </Pressable>
                     </View>
                     {u.phrases.map((ph, i) => {
@@ -80,7 +82,7 @@ export function StoryTrail({ progress, onLesson, onScroll }: {
                       return (
                         <View key={ph.ta} style={[s.stop, { transform: [{ translateX: WIND[i % WIND.length] }] }]}>
                           {now && <View pointerEvents="none" style={s.traveller}><Actor who="kid" x={45} floor={104} facing="right" gesture="wave" mood="happy" scale={0.62} /></View>}
-                          {now && <Text style={[s.startTag, { color: theme.lip, borderColor: theme.bg }]}>START</Text>}
+                          {now && <Text style={[s.startTag, { color: theme.lip, borderColor: theme.bg }]}>{t("START")}</Text>}
                           <Pressable accessibilityRole="button" disabled={!complete && !now}
                             accessibilityLabel={`Lesson ${i + 1}: ${ph.roman}, ${ph.en}. ${complete ? "Done" : now ? "Next lesson" : "Locked"}`}
                             onPress={() => onLesson(u, i)}
@@ -88,7 +90,8 @@ export function StoryTrail({ progress, onLesson, onScroll }: {
                             <Text style={[s.nodeMark, (complete || now) && { color: PALETTE.white }]}>{complete ? "✓" : ph.letter ? ph.letter.char : now ? "▶" : "🔒"}</Text>
                           </Pressable>
                           <Text style={[s.nodeTa, !complete && !now && s.nodeShut]} numberOfLines={2}>{ph.ta}</Text>
-                          <Text style={s.nodeEn} numberOfLines={1}>{complete && (spoke || wrote) ? `${spoke ? "🎙️" : ""}${wrote ? "✍️" : ""}` : ph.en}</Text>
+                          {hindi && progress.prefs.showRoman && <Text style={s.nodeSound} numberOfLines={2}>{sound(ph.ta, ph.roman)}</Text>}
+                          <Text style={s.nodeEn} numberOfLines={hindi ? 2 : 1}>{complete && (spoke || wrote) ? `${spoke ? "🎙️" : ""}${wrote ? "✍️" : ""}` : t(ph.en)}</Text>
                         </View>
                       );
                     })}
@@ -96,7 +99,7 @@ export function StoryTrail({ progress, onLesson, onScroll }: {
                 ))}
                 <View style={{ marginTop: 16 }}>
                   <BouncyButton disabled={!ready} color={PALETTE.gold} lipColor={PALETTE.goldDark} onPress={() => onScroll(c)}>
-                    <Text style={s.scrollText}>{done ? "📜 Read the scroll again" : ready ? `📜 Open the scroll: ${c.scroll.title}` : `📜 Scroll sealed · ${total - finished} lesson${total - finished === 1 ? "" : "s"} to go`}</Text>
+                    <Text style={s.scrollText}>{t(done ? "📜 Read the scroll again" : ready ? `📜 Open the scroll: ${c.scroll.title}` : `📜 Scroll sealed · ${total - finished} lesson${total - finished === 1 ? "" : "s"} to go`)}</Text>
                   </BouncyButton>
                 </View>
               </View>
@@ -158,6 +161,7 @@ const s = StyleSheet.create({
   nodeShut: { opacity: 0.7 },
   nodeMark: { fontSize: 25, lineHeight: 36, fontWeight: "900", color: PALETTE.inkMuted },
   nodeTa: { fontSize: 15, lineHeight: 21, fontWeight: "900", color: PALETTE.ink, textAlign: "center", marginTop: 6 },
+  nodeSound: { fontSize: 14, lineHeight: 21, fontWeight: "700", color: PALETTE.maroon, textAlign: "center" },
   nodeEn: { fontSize: 12, fontWeight: "700", color: PALETTE.inkMuted, textAlign: "center" },
   scrollText: { fontWeight: "900", color: PALETTE.ink, textAlign: "center" },
   journalTitle: { fontSize: 23, fontWeight: "900", color: PALETTE.maroon },

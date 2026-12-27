@@ -26,6 +26,7 @@ import {
   recordActivity,
   STORAGE_KEY,
   updateSrs,
+  type HomeLanguage,
   type ProgressState,
 } from "./lib/progress";
 import { buildNodeExercises, buildReviewExercises, type Exercise } from "./lib/exercises";
@@ -50,7 +51,7 @@ import { FlashDeck } from "./components/grammar/FlashDeck";
 import { saveQuiz } from "./lib/grammar/lessons";
 import { ALL_MODULES, isOpen, LEVELS, moduleAfter } from "./lib/grammar/levels";
 import { chatsLeft, countChat, keepBest, type ChallengeId } from "./lib/challenges";
-import { nextTalk, talkNode, TALK_PHRASES, type Talk } from "./lib/talks";
+import { nextTalk, talkNode, TALKS, TALK_PHRASES, type Talk } from "./lib/talks";
 import { EXAMPLE_LIST } from "./lib/examples";
 import { BankTab } from "./components/BankTab";
 import { EmptyPurse } from "./components/EmptyPurse";
@@ -59,6 +60,11 @@ import { LessonEnding } from "./components/LessonEnding";
 import { StoryScroll } from "./components/StoryScroll";
 import { LostVerse, StoryJournal, StoryTrail } from "./components/StoryTrail";
 import { Beginning, Login } from "./components/Welcome";
+import { HindiBridges } from "./components/HindiBridges";
+import { HomeProvider, InHomeLanguage, useSound } from "./components/HomeLanguage";
+import { HindiStart, HomePicker } from "./components/HomePicker";
+import { toHindi } from "./lib/hindi";
+import { HINDI_KEY } from "./lib/devanagari";
 import { FamilyTab } from "./components/FamilyTab";
 import { ProfileTab } from "./components/ProfileTab";
 import { MangoCatchGame } from "./components/MangoCatchGame";
@@ -73,6 +79,7 @@ type ActiveSession =
   | { kind: "talk"; talk: Talk; replay: boolean }
   | { kind: "challenge"; id: ChallengeId }
   | { kind: "grammar"; id: string }
+  | { kind: "bridges" }
   | { kind: "review"; exercises: Exercise[] };
 
 const sandboxRun = typeof location !== "undefined" && location.search === "?adventure-test";
@@ -90,14 +97,19 @@ soundLog("app loaded, sound build 3");
 
 /** The app, with a notice on top of every screen when a voice cannot be heard. */
 export default function App() {
-  return <View style={{ flex: 1 }}><PesalamApp /><SoundNotice /></View>;
+  const [home, setHome] = useState<HomeLanguage>("en");
+  return <HomeProvider value={home}><View style={{ flex: 1 }}><PesalamApp onHome={setHome} /><SoundNotice /></View></HomeProvider>;
 }
 
-function PesalamApp() {
+function PesalamApp({ onHome }: { onHome: (home: HomeLanguage) => void }) {
+  const sound = useSound();
   const [account, setAccount] = useState<Account | null>(sandboxRun ? GUEST : null);
   const [broke, setBroke] = useState(false);
   const [, wake] = useState(0);
   const [progress, setProgress] = useState<ProgressState>(createInitialProgress);
+  useEffect(() => onHome(progress.prefs.home), [progress.prefs.home]);
+  const t = (en: string) => (progress.prefs.home === "hi" ? toHindi(en) : en);
+  const pickHome = (home: HomeLanguage) => setProgress((prev) => ({ ...prev, prefs: { ...prev.prefs, home } }));
   const [letters, showLetters] = useState(false);
   const [river, showRiver] = useState(false);
   const [hydrated, setHydrated] = useState(false);
@@ -252,6 +264,14 @@ function PesalamApp() {
     });
   }
 
+  /** Tamil from Hindi pays like a lesson the first time. */
+  function finishBridges() {
+    setProgress((prev) => {
+      const day = localDateKey(), next = recordActivity(prev, prev.bridges ? 10 : 40, day);
+      return { ...(prev.bridges ? next : rewardLesson(next, "bridges:hi", true, day)), bridges: prev.bridges + 1 };
+    });
+  }
+
   function goOn() {
     if (!step) return setSession(null);
     if (step.kind === "scroll") return openScroll(step.chapter);
@@ -277,7 +297,7 @@ function PesalamApp() {
   }
 
   function handleFinishSession(earnedXp: number) {
-    if (!session || session.kind === "scroll" || session.kind === "talk" || session.kind === "challenge" || session.kind === "grammar") return;
+    if (!session || session.kind === "scroll" || session.kind === "talk" || session.kind === "challenge" || session.kind === "grammar" || session.kind === "bridges") return;
     const nowKey = localDateKey();
     if (session.kind === "node") {
       const nodeId = `${session.unit.id}:${session.phraseIdx}`;
@@ -308,12 +328,12 @@ function PesalamApp() {
   if (!hydrated) return <View style={s.outer} />;
   if (!account) return <><StatusBar style="dark" /><Login onAccount={enter} /></>;
   if (!progress.avatar.id)
-    return <Beginning scrolls={progress.scrolls} onReady={(hero) => setProgress((prev) => wearAvatar(prev, hero))} />;
+    return <InHomeLanguage><Beginning home={progress.prefs.home} onHome={pickHome} scrolls={progress.scrolls} onReady={(hero) => setProgress((prev) => wearAvatar(prev, hero))} /></InHomeLanguage>;
 
   if (letters) {
-    return <Alphabet stars={progress.letterStars} roman={progress.prefs.showRoman}
+    return <InHomeLanguage><Alphabet stars={progress.letterStars} roman={progress.prefs.showRoman}
       back={()=>showLetters(false)}
-      earn={letter=>setProgress(prev=>earnLetter(prev,letter,localDateKey()))}/>;
+      earn={letter=>setProgress(prev=>earnLetter(prev,letter,localDateKey()))}/></InHomeLanguage>;
   }
 
   if (river) {
@@ -338,11 +358,12 @@ function PesalamApp() {
     const { talk, replay } = session;
     const next = nextTalk([...progress.talks, talk.id], talk.id);
     return (
+      <InHomeLanguage on={talk.id === "visit"}>
       <TalkRunner
         key={talk.id}
         talk={talk}
         replay={replay}
-        next={next}
+        next={progress.prefs.home === "hi" ? null : next /* The next one is not in Hindi yet. */}
         showRoman={progress.prefs.showRoman}
         onSpoke={(line, result) => {
           // "My name is…" is different for everyone, so it is not reviewed later.
@@ -358,6 +379,7 @@ function PesalamApp() {
         onNext={() => next && startTalk(next)}
         onExit={() => setSession(null)}
       />
+      </InHomeLanguage>
     );
   }
 
@@ -377,21 +399,25 @@ function PesalamApp() {
     return <SecretMessage won={challenges.won} showRoman={prefs.showRoman} onExit={leave} onWin={(id) => winChallenge(`secret:${id}`)} />;
   }
 
+  if (session?.kind === "bridges")
+    return <InHomeLanguage><HindiBridges guide={progress.prefs.showRoman} first={!progress.bridges} onFinish={finishBridges} onExit={() => setSession(null)} /></InHomeLanguage>;
+
   if (session?.kind === "grammar") {
     const { grammar } = progress;
     if (session.id === "cards")
       return <FlashDeck known={grammar.known} onExit={() => setSession(null)}
         onKnown={(ta) => setProgress((prev) => (prev.grammar.known.includes(ta) ? prev : { ...prev, grammar: { ...prev.grammar, known: [...prev.grammar.known, ta] } }))} />;
     if (session.id === "vowels")
-      return <VowelPath run={grammar.vowels} guide={progress.prefs.showRoman} exitLabel="Back to grammar" onFinish={finishVowels} onExit={() => setSession(null)} />;
+      return <InHomeLanguage><VowelPath run={grammar.vowels} guide={progress.prefs.showRoman} exitLabel="Back to grammar" onFinish={finishVowels} onExit={() => setSession(null)} /></InHomeLanguage>;
     const module = ALL_MODULES.find((m) => m.id === session.id)!;
     const level = LEVELS.findIndex((l) => l.modules.includes(module));
     const opened = LEVELS[level + 1] && isOpen(grammar, level + 1) && !LEVELS[level + 1].modules.some((m) => grammar.done.includes(m.id)) ? LEVELS[level + 1] : null;
     // Finishing a level leads into the next one, whichever module was done last.
-    const next = opened ? opened.modules[0] : moduleAfter(grammar, session.id);
-    return <LessonViewer key={session.id} module={module} guide={progress.prefs.showRoman} vowels={grammar.vowels} onVowels={finishVowels} opened={opened?.title} first={!grammar.done.includes(session.id)} next={next}
+    const letterLesson = session.id === "mod_1_letters", hindi = letterLesson && progress.prefs.home === "hi";
+    const next = hindi ? null : opened ? opened.modules[0] : moduleAfter(grammar, session.id); // The next lesson is not in Hindi yet.
+    return <InHomeLanguage on={letterLesson}><LessonViewer key={session.id} module={module} guide={progress.prefs.showRoman} vowels={grammar.vowels} onVowels={finishVowels} opened={hindi ? undefined : opened?.title} first={!grammar.done.includes(session.id)} next={next}
       onScore={(percent) => scoreGrammar(session.id, percent)} onExit={() => setSession(null)}
-      onNext={() => next && setSession({ kind: "grammar", id: next.id })} />;
+      onNext={() => next && setSession({ kind: "grammar", id: next.id })} /></InHomeLanguage>;
   }
 
   if (session) {
@@ -405,7 +431,7 @@ function PesalamApp() {
     return (
       <View style={s.root}>
         <StatusBar style="dark" />
-        <LessonRunner
+        <InHomeLanguage><LessonRunner
           land={(session.kind === "node" ? CHAPTERS.find((c) => c.units.includes(session.unit.id))?.tinai ?? "Keezhadi" : "Sangam") as PlaceId}
           key={session.kind === "node" ? `${session.unit.id}:${session.phraseIdx}` : "review"}
           epilogue={session.kind === "node" ? (
@@ -427,7 +453,7 @@ function PesalamApp() {
           onSkill={(phrase, skill) => setProgress((prev) => earnSkill(prev, skill, phrase.ta))}
           onFinish={handleFinishSession}
           onExit={() => setSession(null)}
-        />
+        /></InHomeLanguage>
       </View>
     );
   }
@@ -521,13 +547,13 @@ function PesalamApp() {
                   }}
                   style={[s.modeTab, learnMode === m && s.modeTabActive]}
                 >
-                  <Text style={[s.modeText, learnMode === m && s.modeTextActive]}>{label}</Text>
+                  <Text style={[s.modeText, learnMode === m && s.modeTextActive]}>{label.split("\n").map(t).join("\n")}</Text>
                 </Pressable>
               ))}
             </View>
 
             {learnMode === "adventure" && (
-              <Adventure
+              <InHomeLanguage><Adventure
                 state={progress} update={setProgress}
                 story={progress.adventure}
                 collect={(letter) => setProgress(prev => prev.adventure.cards.includes(letter) ? prev : ({
@@ -535,30 +561,30 @@ function PesalamApp() {
                   adventure: { ...prev.adventure, cards: [...prev.adventure.cards, letter] },
                 }))}
                 finish={(index) => setProgress(prev => finishQuest(prev, index, localDateKey()))}
-              />
+              /></InHomeLanguage>
             )}
 
             {learnMode === "trail" && (
-              <>
+              <InHomeLanguage>
                 <View style={s.hero}>
                   <View style={s.heroTopRow}>
                     <Text style={s.heroBadge}>
-                      TODAY'S GOAL · {progress.dailyXp}/{progress.prefs.dailyGoalXp} XP
+                      {t("TODAY'S GOAL")} · {progress.dailyXp}/{progress.prefs.dailyGoalXp} XP
                     </Text>
                     <Text style={s.heroBadge}>🔥 {progress.confidence}%</Text>
                   </View>
                   <View style={s.goalTrack}>
                     <View style={[s.goalFill, { width: `${Math.max(6, dailyPct)}%` }]} />
                   </View>
-                  <Text style={s.heroTitle}>{step ? `${step.chapter.icon} ${step.chapter.ta} · ${step.chapter.name}` : "📜 You restored the lost verse!"}</Text>
-                  {step && <Text style={s.heroStory} numberOfLines={4}>{beatsSeen(progress, step.chapter).at(-1) ?? step.chapter.arrival}</Text>}
+                  <Text style={s.heroTitle}>{step ? `${step.chapter.icon} ${step.chapter.ta} · ${t(step.chapter.name)}` : t("📜 You restored the lost verse!")}</Text>
+                  {step && <Text style={s.heroStory} numberOfLines={4}>{t(beatsSeen(progress, step.chapter).at(-1) ?? step.chapter.arrival)}</Text>}
                   <LostVerse scrolls={progress.scrolls} />
                   <View style={s.heroBtnRow}>
                     <View style={{ flex: 1 }}>
                       <BouncyButton onPress={() => (step ? goOn() : startReview())} color={PALETTE.gold} lipColor={PALETTE.goldDark}>
                         <Text style={s.quickPlayText}>
-                          {!step ? "🔁 Review" : step.kind === "scroll" ? "📜 Open the scroll" :
-                            `▶ ${step.unit.phrases[step.index].roman}${progress.bank.paid.includes(`${step.unit.id}:${step.index}`) ? "" : ` · 👛 ${LESSON_FEE}`}`}
+                          {!step ? t("🔁 Review") : step.kind === "scroll" ? t("📜 Open the scroll") :
+                            `▶ ${sound(step.unit.phrases[step.index].ta, step.unit.phrases[step.index].roman)}${progress.bank.paid.includes(`${step.unit.id}:${step.index}`) ? "" : ` · 👛 ${LESSON_FEE}`}`}
                         </Text>
                       </BouncyButton>
                     </View>
@@ -568,15 +594,15 @@ function PesalamApp() {
                       lipColor={PALETTE.leafDark}
                       style={{ paddingHorizontal: 14 }}
                     >
-                      <Text style={s.miniGameBtnText}>🚣 Play</Text>
+                      <Text style={s.miniGameBtnText}>{t("🚣 Play")}</Text>
                     </BouncyButton>
                   </View>
                 </View>
 
                 <KiliBanner
                   mood={kiliMood}
-                  line={pickQuip(KILI_HOME_QUIPS, quipIdx)}
-                  hint="Tap Kili for a funny Tamil pep talk!"
+                  line={t(pickQuip(KILI_HOME_QUIPS, quipIdx))}
+                  hint={t("Tap Kili for a funny Tamil pep talk!")}
                   onPress={() => setQuipIdx((i) => i + 1)}
                 />
 
@@ -588,12 +614,20 @@ function PesalamApp() {
                       lipColor={PALETTE.indigoDark}
                     >
                       <Text style={s.reviewBtnText}>
-                        🔁 Memory Boost: {duePhrases.length} due phrase
-                        {duePhrases.length > 1 ? "s" : ""} →
+                        {t(`🔁 Memory Boost: ${duePhrases.length} due phrase${duePhrases.length > 1 ? "s" : ""} →`)}
                       </Text>
                     </BouncyButton>
                   </View>
                 )}
+
+                <View style={{ marginHorizontal: 12, marginBottom: 12, gap: 6 }}>
+                  <Text style={s.toggleLabel}>I know this language best · मेरी भाषा</Text>
+                  <HomePicker value={progress.prefs.home} onPick={pickHome} />
+                </View>
+                {progress.prefs.home === "hi" && <HindiStart stars={progress.letterStars.length} lesson={progress.grammar.done.includes("mod_1_letters")} quiz={progress.ezhuthu.answeredCorrect.length} pieces={progress.adventure.pieces}
+                  onLetters={() => { playSfx("tap"); showLetters(true); }} onLesson={() => { playSfx("tap"); setSession({ kind: "grammar", id: "mod_1_letters" }); }} onQuiz={() => { playSfx("tap"); setLearnMode("ezhuthu"); }} onAdventure={() => { playSfx("tap"); setLearnMode("adventure"); }}
+                  bridges={progress.bridges} vowels={progress.grammar.vowels} visited={progress.talks.includes("visit")} fee={LESSON_FEE}
+                  onBridges={() => { playSfx("tap"); setSession({ kind: "bridges" }); }} onVowels={() => { playSfx("tap"); setSession({ kind: "grammar", id: "vowels" }); }} onVisit={() => startTalk(TALKS.find((x) => x.id === "visit")!)} />}
 
                 <View style={s.toggleRow}>
                   <Switch
@@ -602,24 +636,24 @@ function PesalamApp() {
                       setProgress((prev) => ({ ...prev, prefs: { ...prev.prefs, showRoman } }))
                     }
                   />
-                  <Text style={s.toggleLabel}>Show Tanglish helper</Text>
+                  <Text style={s.toggleLabel}>{progress.prefs.home === "hi" ? "तमिल को हिन्दी अक्षरों में दिखाएँ" : "Show Tanglish helper"}</Text>
                 </View>
-                {progress.prefs.showRoman && <Text style={{ marginHorizontal: 16, marginBottom: 8, fontSize: 13, lineHeight: 19, color: PALETTE.inkMuted }}>{ROMAN_KEY}</Text>}
+                {progress.prefs.showRoman && <Text style={{ marginHorizontal: 16, marginBottom: 8, fontSize: 13, lineHeight: 19, color: PALETTE.inkMuted }}>{progress.prefs.home === "hi" ? HINDI_KEY : ROMAN_KEY}</Text>}
 
                 <StoryTrail progress={progress} onLesson={startNode} onScroll={openScroll} />
-                <Text style={s.more}>More to play</Text>
+                <Text style={s.more}>{t("More to play")}</Text>
                 <Pressable accessibilityRole="button" onPress={()=>showLetters(true)}
                   style={{backgroundColor:"#11434c",margin:12,padding:15,borderRadius:18}}>
-                  <Text style={s.reviewBtnText}>அ · Letter islands    ★ {progress.letterStars.length}/31 →</Text>
+                  <Text style={s.reviewBtnText}>அ · {t("Letter islands")}    ★ {progress.letterStars.length}/31 →</Text>
                 </Pressable>
                 <View style={{ margin: 12 }}>
                   <BouncyButton color={PALETTE.indigo} lipColor={PALETTE.indigoDark}
                     onPress={() => setLearnMode("adventure")}>
-                    <Text style={s.reviewBtnText}>📜 Kili’s Adventure · {progress.adventure.pieces}/8 →</Text>
+                    <Text style={s.reviewBtnText}>📜 {t("Kili’s Adventure")} · {progress.adventure.pieces}/8 →</Text>
                   </BouncyButton>
                 </View>
 
-              </>
+              </InHomeLanguage>
             )}
 
             {learnMode === "grammar" && (
@@ -637,7 +671,7 @@ function PesalamApp() {
             )}
 
             {learnMode === "ezhuthu" && (
-              <EzhuthuGame
+              <InHomeLanguage><EzhuthuGame
                 masteredCount={progress.ezhuthu.answeredCorrect.length}
                 onCorrectQuestion={(promptKey) => {
                   setProgress((prev) => {
@@ -667,7 +701,7 @@ function PesalamApp() {
                     },
                   }))
                 }
-              />
+              /></InHomeLanguage>
             )}
 
             {learnMode === "olai" && (
@@ -699,7 +733,7 @@ function PesalamApp() {
                 }}
               >
                 <Text style={s.navIcon}>{icon}</Text>
-                <Text style={active ? s.navActive : s.navItem}>{label}</Text>
+                <Text style={active ? s.navActive : s.navItem}>{t(label)}</Text>
               </Pressable>
             );
           })}

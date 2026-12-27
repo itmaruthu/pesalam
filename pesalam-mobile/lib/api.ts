@@ -147,12 +147,12 @@ export type SpeakResult = { sharedNarrator?:boolean; problem?: string; engine: "
  * The phone's own Tamil voice, used only when the server cannot be reached.
  * Many phones have no Tamil voice installed and stay silent, so this resolves true only once speech really starts.
  */
-function speakOnDevice(text: string, slow: boolean | undefined, onEnd: () => void) {
+function speakOnDevice(text: string, slow: boolean | undefined, onEnd: () => void, language = "ta-IN") {
   return new Promise<boolean>((resolve) => {
     const wait = setTimeout(() => { Speech.stop(); resolve(false); }, 2500);
     const settle = (ok: boolean) => { clearTimeout(wait); resolve(ok); };
     Speech.speak(text, {
-      language: "ta-IN", rate: slow ? 0.62 : 0.82,
+      language, rate: slow ? 0.62 : 0.82,
       onStart: () => settle(true), onDone: onEnd, onError: () => settle(false),
     });
   });
@@ -302,6 +302,35 @@ export async function speakTamil(
     if (mine === turn) soundWatchers.forEach((tell) => tell(problem));
     return { engine: "silent", problem };
   }
+}
+
+let noKili = false; // The server is from before Kili had a Hindi voice.
+/** Kili’s explanations in Hindi: Sarvam’s Hindi voice, or the phone’s own when the server has none yet. */
+export async function speakHindi(text: string) {
+  const key = `kili|${text}`;
+  await stopSpeaking();
+  const mine = turn;
+  let audio = ttsMemoryCache.get(key)?.audio;
+  if (!audio && !noKili) {
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15_000);
+    try {
+      const r = await fetch(`${API}/api/tts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, teacher: "kili", pace: 0.95 }), signal: controller.signal });
+      const j = (r.ok ? await r.json() : {}) as { audios?: string[]; speaker?: string };
+      // An older server does not know Kili and reads the Hindi in a Tamil voice, without naming a speaker.
+      if (r.ok && !j.speaker) noKili = true;
+      else audio = j.audios?.[0];
+    } catch (error) {
+      soundLog("Hindi voice failed", String(error));
+    } finally {
+      clearTimeout(timer);
+    }
+    if (audio) ttsMemoryCache.set(key, { audio });
+  }
+  if (mine !== turn) return; // Something else was asked for meanwhile.
+  if (audio) return playFixed(audio);
+  await setMic(false);
+  const heard = await speakOnDevice(text, false, () => {}, "hi-IN");
+  if (!heard && mine === turn) soundWatchers.forEach((tell) => tell("यह फ़ोन अभी हिन्दी आवाज़ नहीं चला सका। No Hindi voice was found on this phone."));
 }
 
 export type TranscribeResult =

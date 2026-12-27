@@ -11,6 +11,7 @@ import { playSfx } from "../../lib/sfx";
 import { evaluateSpeech } from "../../lib/speechEval";
 import { PALETTE } from "../../lib/theme";
 import { useMic } from "../../lib/useMic";
+import { useSound, useT } from "../HomeLanguage";
 import { Mic, p } from "../challenges/Parts";
 import { BouncyButton } from "../MotionPrimitives";
 import { b, hear, TONE } from "./Bits";
@@ -23,6 +24,7 @@ const DIGITS: Record<string, string> = { ஒன்று: "1", ஐந்து: 
 
 /** Says a list of sounds, words or sentences one at a time. The learner can always try again or move on. */
 export function Speak({ turns, guide, doneLabel, onDone, onLock }: { turns: Turn[]; guide: boolean; doneLabel: string; onDone: () => void; onLock?: (on: boolean) => void }) {
+  const t = useT(), sound = useSound();
   const [at, setAt] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const [note, setNote] = useState("");
@@ -54,31 +56,31 @@ export function Speak({ turns, guide, doneLabel, onDone, onLock }: { turns: Turn
   const tone = turn.kind === "vowel" ? TONE[turn.vowel.beats === 1 ? "red" : "blue"] : null;
   return (
     <View style={{ gap: 10 }}>
-      <Text style={b.label}>SAY {at + 1} OF {turns.length}  ·  ⭐ {stars}</Text>
+      <Text style={b.label}>{t(`SAY ${at + 1} OF ${turns.length}  ·  ⭐ ${stars}`)}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={`Hear ${target}`} disabled={mic.state !== "idle"} onPress={() => hear(target)} style={[p.card, { alignItems: "center", gap: 6 }, tone && { backgroundColor: tone.bg, borderColor: tone.ink }]}>
         {turn.kind === "vowel" ? <>
           <Text style={{ fontSize: 88, lineHeight: 124, fontWeight: "900", color: tone!.ink }}>{target}</Text>
-          <Text style={[p.lead, { fontWeight: "800", color: tone!.ink }]}>{lengthName(turn.vowel)}</Text>
+          <Text style={[p.lead, { fontWeight: "800", color: tone!.ink }]}>{t(lengthName(turn.vowel))}</Text>
         </> : <>
           <WordPicture ta={turn.ta} icon={turn.icon} size={turn.first ? 210 : 170} />
           <Text style={[b.ta, b.center, { fontSize: turn.first ? 34 : 24, lineHeight: turn.first ? 52 : 38 }]}>{turn.first ? <><Text style={{ color: PALETTE.maroon }}>{turn.first}</Text>{turn.ta.slice(turn.first.length)}</> : turn.ta}</Text>
-          {guide && <Text style={[p.roman, b.center]}>{romanise(turn.ta)}</Text>}
-          <Text style={[p.lead, b.center]}>{turn.en}</Text>
+          {guide && <Text style={[p.roman, b.center]}>{sound(turn.ta)}</Text>}
+          <Text style={[p.lead, b.center]}>{t(turn.en)}</Text>
         </>}
-        <Text style={p.linkText}>🔊 Listen first</Text>
+        <Text style={p.linkText}>{t("🔊 Listen first")}</Text>
       </Pressable>
       <Mic state={mic.state} onPress={() => { setResult(null); setNote(""); void mic.toggle(); }} />
-      <Text style={p.tip}>{mic.state === "recording" ? "Listening… tap to stop." : mic.state === "checking" ? "Working out what you said…" : turn.kind === "vowel" ? `Tap the mic and say only ${target}.` : "Tap the mic and say it."}</Text>
-      {!!note && <Text accessibilityLiveRegion="polite" style={[p.tip, { color: PALETTE.maroon }]}>{note}</Text>}
+      <Text style={p.tip}>{t(mic.state === "recording" ? "Listening… tap to stop." : mic.state === "checking" ? "Working out what you said…" : turn.kind === "vowel" ? `Tap the mic and say only ${target}.` : "Tap the mic and say it.")}</Text>
+      {!!note && <Text accessibilityLiveRegion="polite" style={[p.tip, { color: PALETTE.maroon }]}>{t(note)}</Text>}
       {result && <View accessibilityLiveRegion="polite" style={[p.card, { alignItems: "center" }, result.ok && p.mine]}>
-        <Text style={[p.choiceTitle, b.center]}>{result.ok ? "🎉 " : "👂 "}{result.heard ? `Kili heard: ${result.heard}` : "Kili listened"}{result.ms ? ` · ${(result.ms / 1000).toFixed(1)}s` : ""}</Text>
-        <Text style={[p.lead, b.center]}>{result.say}</Text>
-        {mic.clip && <Pressable accessibilityRole="button" style={p.link} onPress={() => void playClip(mic.clip!)}><Text style={p.linkText}>▶ Hear yourself</Text></Pressable>}
+        <Text style={[p.choiceTitle, b.center]}>{result.ok ? "🎉 " : "👂 "}{t(result.heard ? `Kili heard: ${result.heard}` : "Kili listened")}{result.ms ? ` · ${(result.ms / 1000).toFixed(1)}s` : ""}</Text>
+        <Text style={[p.lead, b.center]}>{t(result.say)}</Text>
+        {mic.clip && <Pressable accessibilityRole="button" style={p.link} onPress={() => void playClip(mic.clip!)}><Text style={p.linkText}>{t("▶ Hear yourself")}</Text></Pressable>}
       </View>}
-      {result?.ok ? <BouncyButton color={PALETTE.maroon} lipColor={PALETTE.maroonDark} onPress={go}><Text style={p.go}>{last ? doneLabel : "Next →"}</Text></BouncyButton>
+      {result?.ok ? <BouncyButton color={PALETTE.maroon} lipColor={PALETTE.maroonDark} onPress={go}><Text style={p.go}>{t(last ? doneLabel : "Next →")}</Text></BouncyButton>
         : <View style={p.row}>
-          {!!(result || note) && <Pressable accessibilityRole="button" style={p.link} onPress={go}><Text style={p.linkText}>Skip this one</Text></Pressable>}
-          <Pressable accessibilityRole="button" style={p.link} onPress={() => { mic.reset(); onDone(); }}><Text style={p.linkText}>🤫 Quiet mode</Text></Pressable>
+          {!!(result || note) && <Pressable accessibilityRole="button" style={p.link} onPress={go}><Text style={p.linkText}>{t("Skip this one")}</Text></Pressable>}
+          <Pressable accessibilityRole="button" style={p.link} onPress={() => { mic.reset(); onDone(); }}><Text style={p.linkText}>{t("🤫 Quiet mode")}</Text></Pressable>
         </View>}
     </View>
   );

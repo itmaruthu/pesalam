@@ -1,3 +1,4 @@
+import { useSound } from "../HomeLanguage";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { transcribeTimed } from "../../lib/api";
@@ -28,6 +29,7 @@ export function TwisterRace(props: Props) {
 }
 
 function Race({ t, best, showRoman, onRun, onExit }: Props & { t: Twister }) {
+  const sound = useSound();
   const voice = useVoice();
   const words = t.ta.split(/\s+/), roman = t.roman.split(/\s+/);
   const [run, setRun] = useState<Run | null>(null);
@@ -82,7 +84,7 @@ function Race({ t, best, showRoman, onRun, onExit }: Props & { t: Twister }) {
             const missed = !!run && roman.length === words.length && run.ev.missedWords.includes(roman[i]);
             return (
               <View key={i} style={[p.word, i === lit && p.now, missed && { backgroundColor: PALETTE.errorBg }]} accessible accessibilityLabel={`${w}${missed ? ", missed" : ""}`}>
-                <Text style={p.ta}>{w}</Text>{showRoman && <Text style={p.roman}>{roman[i]}</Text>}
+                <Text style={p.ta}>{w}</Text>{showRoman && <Text style={p.roman}>{sound(w, roman[i])}</Text>}
               </View>
             );
           })}

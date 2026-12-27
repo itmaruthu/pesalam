@@ -4,6 +4,7 @@ import { EZHUTHU } from "../lib/mystery";
 import { playSfx } from "../lib/sfx";
 import { KILI_RETRY_LINES, KILI_WIN_LINES, pickQuip } from "../lib/kiliQuips";
 import { PALETTE } from "../lib/theme";
+import { useT } from "./HomeLanguage";
 import { KiliBanner } from "./KiliBanner";
 import { BouncyButton, ConfettiBurst, FloatingBob, FloatingPopup, WiggleShake } from "./MotionPrimitives";
 
@@ -23,6 +24,7 @@ type Props = {
 };
 
 export function EzhuthuGame({ masteredCount, onCorrectQuestion, onFinishRun }: Props) {
+  const t = useT();
   const [step, setStep] = useState(0);
   const [pick, setPick] = useState("");
   const [timedOut, setTimedOut] = useState(false);
@@ -101,10 +103,10 @@ export function EzhuthuGame({ masteredCount, onCorrectQuestion, onFinishRun }: P
     <WiggleShake triggerKey={shakeKey}>
       <View style={s.card}>
         <ConfettiBurst triggerKey={confettiKey} />
-        <FloatingPopup triggerKey={popup.key} label={popup.label} color={popup.color} />
+        <FloatingPopup triggerKey={popup.key} label={t(popup.label)} color={popup.color} />
 
         <View style={s.header}>
-          <Text style={s.title}>⚡ Speed Quiz Arcade</Text>
+          <Text style={s.title}>{t("⚡ Speed Quiz Arcade")}</Text>
           <View style={s.badges}>
             <View style={s.badge}>
               <Text style={s.badgeText}>🏆 {masteredCount}/{EZHUTHU.length}</Text>
@@ -120,13 +122,13 @@ export function EzhuthuGame({ masteredCount, onCorrectQuestion, onFinishRun }: P
         <KiliBanner
           size={56}
           mood={answered ? (pick === q?.answer ? "cheering" : "giggle") : "happy"}
-          line={
+          line={t(
             answered
               ? pick === q?.answer
                 ? pickQuip(KILI_WIN_LINES, step + score)
                 : pickQuip(KILI_RETRY_LINES, step)
               : "Beat the 12-second clock! Pick the right colour pad!"
-          }
+          )}
         />
 
         {step < EZHUTHU.length && q ? (
@@ -135,9 +137,9 @@ export function EzhuthuGame({ masteredCount, onCorrectQuestion, onFinishRun }: P
               <Animated.View style={[s.timerBar, { width: barWidth }]} />
             </View>
             <Text style={s.kicker}>
-              {q.kind} · Round {step + 1}/{EZHUTHU.length}
+              {t(q.kind)} · {t(`Round ${step + 1}/${EZHUTHU.length}`)}
             </Text>
-            <Text style={s.prompt}>{q.prompt}</Text>
+            <Text style={s.prompt}>{t(q.prompt)}</Text>
 
             <View style={s.padGrid}>
               {q.options.map((opt, idx) => {
@@ -174,12 +176,12 @@ export function EzhuthuGame({ masteredCount, onCorrectQuestion, onFinishRun }: P
               <View style={s.whyBox}>
                 <Text style={s.whyText}>
                   {pick === q.answer ? "🎉 " : "🦜 "}
-                  {q.why}
+                  {t(q.why)}
                 </Text>
                 <View style={{ marginTop: 12 }}>
                   <BouncyButton onPress={advance}>
                     <Text style={s.nextText}>
-                      {step + 1 >= EZHUTHU.length ? "Claim Keezhadi Trophy 🏆" : "Next Round →"}
+                      {t(step + 1 >= EZHUTHU.length ? "Claim Keezhadi Trophy 🏆" : "Next Round →")}
                     </Text>
                   </BouncyButton>
                 </View>
@@ -192,7 +194,7 @@ export function EzhuthuGame({ masteredCount, onCorrectQuestion, onFinishRun }: P
               <Text style={{ fontSize: 66 }}>🏺</Text>
             </FloatingBob>
             <Text style={s.prompt}>
-              Arcade Clear! Score: {score}/{EZHUTHU.length}
+              {t(`Arcade Clear! Score: ${score}/${EZHUTHU.length}`)}
             </Text>
             <View style={{ width: "100%", marginTop: 14 }}>
               <BouncyButton
@@ -204,7 +206,7 @@ export function EzhuthuGame({ masteredCount, onCorrectQuestion, onFinishRun }: P
                   setTimedOut(false);
                 }}
               >
-                <Text style={s.nextText}>Play Again 🔄</Text>
+                <Text style={s.nextText}>{t("Play Again 🔄")}</Text>
               </BouncyButton>
             </View>
           </View>
