@@ -1,11 +1,12 @@
-import { JOURNEY } from "./hindiJourney.ts";
+import { HINDI_JOURNEY } from "./hindiJourney.ts";
+import { translator } from "./translate.ts";
 
 /**
  * The Hindi pilot. Every line is: English as the app says it | Hindi. {0} and {1} stand for whatever changes.
  * Our own translations: a Hindi speaker should check them before they are called final.
  * Hindi verbs show gender, so the wording avoids guessing who the learner is.
  */
-const TEXT = `
+export const HINDI_TEXT = `
 Mom|माँ
 Dad|पिता
 Squirrel|गिलहरी
@@ -1003,37 +1004,5 @@ What happens next?|आगे क्या होगा?
 Back to the map|नक्शे पर वापस
 `;
 
-const rows = TEXT.split("\n").filter((l) => l.includes("|")).map((l) => { const i = l.indexOf("|"); return [l.slice(0, i), l.slice(i + 1)] as const; });
-/** What the pilot has in Hindi. */
-export const HINDI: Record<string, string> = Object.fromEntries(rows.filter(([en]) => !en.includes("{")));
-const SHAPES = rows.filter(([en]) => en.includes("{"))
-  .sort((a, b) => b[0].replace(/\{\d\}/g, "").length - a[0].replace(/\{\d\}/g, "").length) // The most exact sentence first.
-  .map(([en, hi]) => ({ like: new RegExp(`^${en.replace(/[.*+?^$()[\]\\|]/g, "\\$&").replace(/\{0\}/g, /^\{0\} (is|or) \{1\}/.test(en) ? "([^A-Za-z]+?)" : "([\\s\\S]+?)").replace(/\{\d\}/g, en === "{0} or {1}" ? "([^A-Za-z]+)" : "([\\s\\S]+?)")}$`, "u"), hi })); // “or” joins two Tamil letters, never two English phrases.
-
-/** “🐿️ Squirrel” and “வல்லினம் · Hard” are translated part by part. */
-function pieces(key: string): string | undefined {
-  if (key.includes(" · ")) return key.split(" · ").map(toHindi).join(" · ");
-  const icon = /^((?:\d\uFE0F?\u20E3|[^\p{L}\p{N}“{])+)(.+)$/u.exec(key);
-  return icon ? icon[1] + toHindi(icon[2]) : undefined;
-}
-
-const seen = new Map<string, string>();
 /** The Hindi for a sentence of the app. Anything without a translation stays as it was. */
-export function toHindi(en: string): string {
-  const key = en.trim();
-  const known = HINDI[key] ?? JOURNEY[key];
-  if (known !== undefined) return known;
-  if (!/[A-Za-z]/.test(key)) return en;
-  const before = seen.get(key);
-  if (before !== undefined) return before;
-  let out = pieces(key) ?? en;
-  for (const { like, hi } of SHAPES) {
-    const m = like.exec(key);
-    if (!m) continue;
-    out = hi.replace(/\{(\d)\}/g, (_, n: string) => toHindi(m[+n + 1]));
-    break;
-  }
-  if (seen.size > 400) seen.clear();
-  seen.set(key, out);
-  return out;
-}
+export const toHindi = translator(HINDI_TEXT, HINDI_JOURNEY);

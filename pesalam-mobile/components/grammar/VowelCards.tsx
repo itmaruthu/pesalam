@@ -4,7 +4,6 @@ import { stopSpeaking } from "../../lib/api";
 import { HEROES, PAIRS, VOWEL_RULE, type Hero, type Pair, type Vowel, type VowelWord } from "../../lib/grammar/vowels";
 import { playSfx } from "../../lib/sfx";
 import { PALETTE } from "../../lib/theme";
-import { VOWEL_NOTES } from "../../lib/bridges";
 import { KiliSays, useHome, useSound, useT } from "../HomeLanguage";
 import { p } from "../challenges/Parts";
 import { WordPicture } from "./WordPicture";
@@ -108,11 +107,11 @@ export function AtHome({ word }: { word: VowelWord }) {
   return <Text style={[b.say, b.center, word.book && { color: "#8A5200" }]}>{word.book ? t("📜 Book Tamil") : ""}{word.book && word.home ? " · " : ""}{word.home ? `🗣️ ${word.home}` : ""}</Text>;
 }
 
-/** How this pair compares with Hindi: already known, or something to listen for. */
+/** How this pair compares with the learner’s language: already known, or something to listen for. */
 function HomeNote({ letter }: { letter: string }) {
-  const home = useHome(), note = VOWEL_NOTES[letter];
-  if (home !== "hi" || !note) return null;
-  return <View style={[b.rule, !note.easy && { borderColor: PALETTE.coral }]}><Text style={b.label}>{note.easy ? "🌉 यह आपको आता है" : "⚠️ हिन्दी से अलग"}</Text><Text style={b.ruleText}>{note.say}</Text><KiliSays text={note.say.replace(/[\u0B80-\u0BFF]+/gu, (x) => ({ எ: "छोटा ए", ஏ: "लंबा ए", ஒ: "छोटा ओ", ஓ: "लंबा ओ", ஐ: "यह स्वर", ஔ: "दूसरे स्वर" })[x] ?? "")} /></View>;
+  const home = useHome(), note = home?.notes[letter];
+  if (!home || !note) return null;
+  return <View style={[b.rule, !note.easy && { borderColor: PALETTE.coral }]}><Text style={b.label}>{note.easy ? `🌉 ${home.ui.known}` : `⚠️ ${home.ui.differs}`}</Text><Text style={b.ruleText}>{note.say}</Text><KiliSays text={note.aloud} /></View>;
 }
 function Hook({ children }: { children: React.ReactNode }) {
   const t = useT();

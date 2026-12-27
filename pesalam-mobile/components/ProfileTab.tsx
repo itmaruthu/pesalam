@@ -80,7 +80,7 @@ export function ProfileTab({ progress, account, onAvatar, onLogOut, onUpdatePref
         <View style={{ marginTop: 6, marginBottom: 10 }}><HomePicker value={progress.prefs.home} onPick={(home) => onUpdatePrefs({ home })} /></View>
 
         <View style={s.prefRow}>
-          <Text style={s.prefLabel}>{progress.prefs.home === "hi" ? "Show Tamil in Hindi letters" : "Show romanised Tamil (Tanglish)"}</Text>
+          <Text style={s.prefLabel}>{progress.prefs.home !== "en" ? "Show Tamil in my letters" : "Show romanised Tamil (Tanglish)"}</Text>
           <Switch
             value={progress.prefs.showRoman}
             onValueChange={(showRoman) => onUpdatePrefs({ showRoman })}

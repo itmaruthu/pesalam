@@ -5,6 +5,7 @@ import { guessCountry } from "../lib/countries";
 import { CountrySelect } from "./CountrySelect";
 import { PALETTE } from "../lib/theme";
 import { PROLOGUE } from "../lib/story";
+import { homeOf } from "../lib/home";
 import type { HomeLanguage } from "../lib/progress";
 import { useT } from "./HomeLanguage";
 import { HomePicker } from "./HomePicker";
@@ -105,7 +106,7 @@ export function Beginning({ scrolls, home, onHome, onReady }: { scrolls: string[
       <View style={s.outer}>
         <ScrollView contentContainerStyle={s.page}>
           <View style={{ width: "100%", gap: 8, marginBottom: 26 }}>
-            <Text style={[s.label, { textAlign: "center" }]}>Which language do you know best?{"\n"}आप कौन सी भाषा सबसे अच्छी जानते हैं?</Text>
+            <Text style={[s.label, { textAlign: "center" }]}>Which language do you know best?{homeOf(home) ? `\n${homeOf(home)!.ui.question}` : ""}</Text>
             <HomePicker value={home} onPick={onHome} />
           </View>
           <Text style={s.heading}>{t("Who will you travel as?")}</Text>

@@ -98,7 +98,7 @@ export function LessonRunner({
   const tell = (text: string, { slow = false }: { slow?: boolean } = {}) => void voice.say(text, "them", "akka", { slow });
   const paatti = (text: string, emotion: string) => void voice.say(text, "them", "avvai", { emotion });
 
-  const t = useT(), hindi = useHome() === "hi";
+  const t = useT(), home = useHome();
   const ex = exercises[step];
   const turnSeed = ex ? [...ex.ph.ta].length : 0; // Varies Paatti’s small talk from lesson to lesson.
 
@@ -112,12 +112,12 @@ export function LessonRunner({
     }).start();
   }, [step, cardSlide]);
 
-  /** The voice check names Tamil words in English letters. Hindi learners read them in theirs. */
+  /** The voice check names Tamil words in English letters. Other learners read them in their own. */
   function inLetters(text: string) {
-    if (!hindi) return text;
+    if (!home) return text;
     const reg = resolvePhraseRegister(ex.ph, dialect), ta = reg.ta.split(/\s+/);
     return reg.roman.split(/\s+/).map((w, i) => [w.replace(/[?!.,]/g, ""), sound((ta[i] ?? w).replace(/[?!.,]/g, ""))]).sort((a, b) => b[0].length - a[0].length)
-      .reduce((all, [w, hi]) => all.split(w).join(hi), text);
+      .reduce((all, [w, own]) => all.split(w).join(own), text);
   }
 
   function resetTurn() {

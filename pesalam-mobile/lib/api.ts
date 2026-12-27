@@ -1,3 +1,4 @@
+import type { Home } from "./home.ts";
 import type {Teacher} from "./practice";
 
 /** Who is speaking. The server gives each one a fixed Tamil voice. */
@@ -304,23 +305,23 @@ export async function speakTamil(
   }
 }
 
-let noKili = false; // The server is from before Kili had a Hindi voice.
-/** Kili’s explanations in Hindi: Sarvam’s Hindi voice, or the phone’s own when the server has none yet. */
-export async function speakHindi(text: string) {
-  const key = `kili|${text}`;
+const noKili = new Set<string>(); // Languages the server has no Kili voice for yet.
+/** Kili’s explanations in the learner’s language: Sarvam’s voice, or the phone’s own when the server has none yet. */
+export async function speakHome(text: string, { id, voice, ui }: Pick<Home, "id" | "voice" | "ui">) {
+  const key = `kili|${id}|${text}`;
   await stopSpeaking();
   const mine = turn;
   let audio = ttsMemoryCache.get(key)?.audio;
-  if (!audio && !noKili) {
+  if (!audio && !noKili.has(id)) {
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15_000);
     try {
-      const r = await fetch(`${API}/api/tts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, teacher: "kili", pace: 0.95 }), signal: controller.signal });
+      const r = await fetch(`${API}/api/tts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, teacher: id === "hi" ? "kili" : `kili-${id}`, pace: 0.95 }), signal: controller.signal });
       const j = (r.ok ? await r.json() : {}) as { audios?: string[]; speaker?: string };
-      // An older server does not know Kili and reads the Hindi in a Tamil voice, without naming a speaker.
-      if (r.ok && !j.speaker) noKili = true;
+      // An older server does not know this Kili and reads the text in a Tamil voice, without naming a speaker.
+      if (r.ok && !j.speaker) noKili.add(id);
       else audio = j.audios?.[0];
     } catch (error) {
-      soundLog("Hindi voice failed", String(error));
+      soundLog("Kili’s voice failed", String(error));
     } finally {
       clearTimeout(timer);
     }
@@ -329,8 +330,8 @@ export async function speakHindi(text: string) {
   if (mine !== turn) return; // Something else was asked for meanwhile.
   if (audio) return playFixed(audio);
   await setMic(false);
-  const heard = await speakOnDevice(text, false, () => {}, "hi-IN");
-  if (!heard && mine === turn) soundWatchers.forEach((tell) => tell("यह फ़ोन अभी हिन्दी आवाज़ नहीं चला सका। No Hindi voice was found on this phone."));
+  const heard = await speakOnDevice(text, false, () => {}, voice);
+  if (!heard && mine === turn) soundWatchers.forEach((tell) => tell(ui.noVoice));
 }
 
 export type TranscribeResult =

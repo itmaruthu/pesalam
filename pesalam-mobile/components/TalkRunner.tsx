@@ -37,7 +37,7 @@ export function TalkRunner({ talk, showRoman, replay, next, onSpoke, onWrote, on
   onNext: () => void;
   onExit: () => void;
 }) {
-  const t = useT(), sound = useSound(), hindi = useHome() === "hi" && t(talk.title) !== talk.title;
+  const t = useT(), sound = useSound(), translated = !!useHome() && t(talk.title) !== talk.title;
   const say2 = (l: Line) => sound(l.ta, l.roman);
   const [step, setStep] = useState(LISTEN);
   const [at, setAt] = useState(0); // Listen counts lines; the other steps count exchanges.
@@ -147,7 +147,7 @@ export function TalkRunner({ talk, showRoman, replay, next, onSpoke, onWrote, on
     const tamil = line.ta.split(/\s+/), roman = say2(line).split(/\s+/);
     const lit = voice.speaking === (me ? "me" : "them") ? voice.word : -1;
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel={`${t(me ? "You" : talk.who)}: ${line.ta}. ${english ? t(line.en) : ""}${hindi ? "" : " Tap to hear."}`}
+      <Pressable accessibilityRole="button" accessibilityLabel={`${t(me ? "You" : talk.who)}: ${line.ta}. ${english ? t(line.en) : ""}${translated ? "" : " Tap to hear."}`}
         onPress={() => { if (wait.current) clearTimeout(wait.current); setPaused(true); say(line, me, false, () => setRead(true)); }} style={[s.caption, me && s.captionMe]}>
         <View style={[s.tail, me ? { left: "24%", borderBottomColor: PALETTE.leafGreen } : { right: "24%", borderBottomColor: PALETTE.gold }]} />
         <Text style={[s.speaker, me && { color: PALETTE.leafDark }]}>{t(me ? "You" : talk.who)}  🔊</Text>
@@ -230,7 +230,7 @@ export function TalkRunner({ talk, showRoman, replay, next, onSpoke, onWrote, on
         {!begun ? <View style={s.poster}>
           <Text style={s.posterTitle}>{talk.icon} {t(talk.title)}</Text>
           <Text style={s.narrate}>{t(scene.open)}</Text>
-          {hindi && <View style={{ alignItems: "center" }}><KiliSays text={t(scene.open)} /></View>}
+          {translated && <View style={{ alignItems: "center" }}><KiliSays text={t(scene.open)} /></View>}
           <Text style={s.tip}>{t(`After this scene you can ${talk.can} in Tamil.`)}</Text>
         </View> : step === LISTEN ? (arrived ? caption(now.line, now.me, read) : <Text style={s.tip}>{t(STEPS[0].tip)}</Text>)
           : <Text style={s.tip}>{t(STEPS[step].tip)}</Text>}
@@ -310,7 +310,7 @@ export function TalkRunner({ talk, showRoman, replay, next, onSpoke, onWrote, on
         {speaking && <>
           {result && <SpeechReaction tier={result.tier} />}
           <Text accessibilityLiveRegion="polite" style={s.tip}>{t(recording ? "Speak now. Tap to stop." : note || (answered ? "" : step === LEARN ? "Tap the mic and say it." : "Tap the mic and reply."))}</Text>
-          {result && (!result.passed || !!result.listenFor) && <Text style={s.tip}>{t(hindi ? inLetters(result.feedback) : result.feedback)}</Text>}
+          {result && (!result.passed || !!result.listenFor) && <Text style={s.tip}>{t(translated ? inLetters(result.feedback) : result.feedback)}</Text>}
           {mic.clip && mic.state === "idle" && <Pressable accessibilityRole="button" style={s.link} onPress={() => void voice.own(mic.clip!)}><Text style={s.linkText}>{t("👂 Hear yourself")}</Text></Pressable>}
         </>}
       </ScrollView>

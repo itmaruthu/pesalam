@@ -9,6 +9,9 @@ const CAST = {
   akka: { speaker: "thenmozhi_ta_customer", backup: "ishita", pitch: 0.03, temperature: 0.7 }, // women in the conversations
   anna: { speaker: "arun_ta_customer", backup: "ratan", pitch: 0, temperature: 0.7 }, // men in the conversations
   kili: { speaker: "ritu_hi_kids", backup: "ritu", pitch: 0, temperature: 0.6, language: "hi-IN" }, // explains in Hindi to Hindi speakers
+  "kili-te": { speaker: "sravani_te_companion", backup: "ritu", pitch: 0, temperature: 0.6, language: "te-IN" }, // the same Kili for Telugu,
+  "kili-kn": { speaker: "suchitra_kn_narration", backup: "ritu", pitch: 0, temperature: 0.6, language: "kn-IN" }, // Kannada
+  "kili-ml": { speaker: "anagha_ml_companion", backup: "ritu", pitch: 0, temperature: 0.6, language: "ml-IN" }, // and Malayalam speakers
   valluvar: { speaker: "senthil_ta_documentary", backup: "ratan", pitch: -0.1, temperature: 0.6 },
 };
 

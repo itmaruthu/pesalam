@@ -12,7 +12,6 @@ import {WritePad} from "./WritePad";
 type Props={stars:string[];earn:(letter:string)=>void;back:()=>void;roman:boolean};
 const routes=["First sounds","Long & short","Forest friends","Village voices","Poet’s garden"];
 const offsets=[-23,-5,18,26,8,-15,-26];
-const HINDI_SOUNDS="ऎ ऒ  ·  छोटा ए, छोटा ओ।\nट ड ड़  (ட)  ·  जीभ की नोक पीछे मोड़ें।\nण  (ண)   ळ  (ள)  ·  जीभ पीछे मोड़कर तालू छुएँ।\nऴ  (ழ)  ·  जीभ पीछे मोड़ें, पर कहीं न छुएँ।\nत द  (த)   न  (ந)  ·  जीभ दाँतों पर।\nन  (ன)   ल  (ல)  ·  जीभ दाँतों के पीछे मसूड़े पर।\nर  (ற)  ·  ज़ोर वाला र। ற்ற लगभग ट्र जैसा।\nह  (ஃ)  ·  अगली आवाज़ से पहले हल्की साँस।";
 const ink="#173342",gold="#ffd275",paper="#fff4d6";
 function Button({label,action,bright=false}:{label:string;action:()=>void;bright?:boolean}){
   const t=useT();
@@ -243,7 +242,7 @@ function Lesson({index,guide,owned,complete,again,next,skip}:{skip:()=>void;inde
         <Text style={s.roman}>{t(keyOpen?"Hide sound guide ↑":"How do I read these sounds? ↓")}</Text>
       </Pressable>}
       {guide&&keyOpen&&<Text style={{color:ink,fontSize:15,lineHeight:23}}>
-        {home==="hi"?HINDI_SOUNDS:"ā ī ū ē ō  ·  Hold the vowel longer.\nT D  (ட)  ·  Curl the tongue tip back.\nN  (ண)   L  (ள)  ·  Curl back and touch the roof.\nzh  (ழ)  ·  Curl back, but touch nothing.\nn  (ந)  ·  Tongue on the teeth.\nn  (ன)   l  (ல)  ·  Tongue on the ridge behind the teeth.\nth dh  (த)  ·  Tongue on the teeth, no hiss.\nR  (ற)  ·  A strong r. ற்ற sounds like tr.\nh  (ஃ)  ·  A small breath before the next sound."}
+        {home?home.letterSounds:"ā ī ū ē ō  ·  Hold the vowel longer.\nT D  (ட)  ·  Curl the tongue tip back.\nN  (ண)   L  (ள)  ·  Curl back and touch the roof.\nzh  (ழ)  ·  Curl back, but touch nothing.\nn  (ந)  ·  Tongue on the teeth.\nn  (ன)   l  (ல)  ·  Tongue on the ridge behind the teeth.\nth dh  (த)  ·  Tongue on the teeth, no hiss.\nR  (ற)  ·  A strong r. ற்ற sounds like tr.\nh  (ஃ)  ·  A small breath before the next sound."}
       </Text>}
       <View style={s.tabs}>
         <Button label="← Listen again" action={()=>go(step)}/>

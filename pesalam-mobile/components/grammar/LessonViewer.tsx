@@ -3,7 +3,6 @@ import { Pressable, Text, View } from "react-native";
 import { stopSpeaking } from "../../lib/api";
 import { PASS, type Activity, type Card, type Module } from "../../lib/grammar/lessons";
 import { makeQuiz } from "../../lib/grammar/quiz";
-import { HINDI_KEY } from "../../lib/devanagari";
 import { ROMAN_KEY } from "../../lib/roman";
 import { InHomeLanguage, useHome, useT } from "../HomeLanguage";
 import { playSfx } from "../../lib/sfx";
@@ -87,7 +86,7 @@ export function LessonViewer({ module: m, guide, vowels, onVowels, first, next, 
         <Text style={[p.lead, b.center, { fontSize: 19, lineHeight: 28 }]}>{t(m.overview)}</Text>
         <RuleBox>{t(m.rule)}</RuleBox>
         <Text style={p.tip}>{t("Tap any Tamil word to hear it. 🗣️ is how people say it at home.")}</Text>
-        {guide && <Text style={p.tip}>{home === "hi" ? HINDI_KEY : ROMAN_KEY}</Text>}
+        {guide && <Text style={p.tip}>{home?.key ?? ROMAN_KEY}</Text>}
         <Pressable accessibilityRole="button" style={p.link} onPress={() => go(steps.indexOf("games"))}><Text style={p.linkText}>{t("🎮 Go straight to the games")}</Text></Pressable>
       </>}
       {card?.path && <>

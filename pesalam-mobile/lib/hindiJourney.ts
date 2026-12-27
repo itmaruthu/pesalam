@@ -1,6 +1,4 @@
-import { EXAMPLES } from "./examples.ts";
-import { UNITS } from "./lessons.ts";
-import { BEATS, CHAPTERS } from "./story.ts";
+import type { JourneyText, Lands } from "./translate.ts";
 
 /**
  * The Journey in Hindi. One line per stop, in lesson order:
@@ -837,7 +835,7 @@ const SENTENCES = `
 தமிழ மறக்க மாட்டேன் | मैं तमिल नहीं भूलूँगा/भूलूँगी
 என் பசங்களும் தமிழ் பேசுவாங்க | मेरे बच्चे भी तमिल बोलेंगे
 `;
-const LANDS: Record<string, [name: string, land: string, arrival: string, scroll: string]> = {
+const LANDS: Lands = {
   keezhadi: ["कीऴड़ि", "वैगई नदी के किनारे एक प्राचीन नगर", "पैरों के निशान वैगई नदी के पास एक खुदाई पर रुक जाते हैं। मिट्टी के नीचे दो हज़ार साल से भी पुराना नगर है। पत्ते के पीछे जाने के लिए पहले उसके अक्षर पढ़ने होंगे।", "बोलने वाले घड़े"],
   kurinji: ["कुरिंजि", "पहाड़, मिलन की भूमि", "ठंडा कोहरा और जंगली शहद। पुरानी कविताओं में लोग पहली बार कुरिंजि में मिलते हैं। इसके देवता मुरुगन हैं, जो पहाड़ की चोटियों पर रहते हैं।", "मोर और शॉल"],
   mullai: ["मुल्लइ", "जंगल, धीरज से राह देखने की भूमि", "पत्तों पर बारिश, शाम को गायों की घंटियाँ। मुल्लइ में लोग घर पर अपने प्रिय की राह देखते हैं। इसके देवता मायोन हैं, साँवले देव, जो पशुओं की रखवाली करते हैं।", "जंगल में रथ"],
@@ -847,18 +845,4 @@ const LANDS: Record<string, [name: string, land: string, arrival: string, scroll
   sangam: ["संगम मदुरै", "कवियों की सभा", "पानी पर हज़ार दीये। संगम की सभा में हर कवि चुप हो गया है। एक आसन ख़ाली है, और उस पर आपका नाम है।", "लंबी उम्र का फल"],
 };
 
-export const stops = STOPS.trim().split("\n").map((l) => l.split(" | "));
-/** English line of the Journey → Hindi. */
-export const JOURNEY: Record<string, string> = {};
-UNITS.flatMap((u) => u.phrases.map((ph, i) => ({ ph, beat: BEATS[u.id][i] }))).forEach(({ ph, beat }, n) => {
-  const [, meaning, note, next] = stops[n];
-  JOURNEY[ph.en] = meaning;
-  if (ph.note) JOURNEY[ph.note] = note;
-  JOURNEY[beat] = next;
-});
-const spoken = new Map(SENTENCES.trim().split("\n").map((l) => l.split(" | ") as [string, string]));
-for (const x of Object.values(EXAMPLES).flat(2)) if (spoken.has(x.ta)) JOURNEY[x.en] ??= spoken.get(x.ta)!;
-for (const c of CHAPTERS) {
-  const [name, land, arrival, scroll] = LANDS[c.id];
-  Object.assign(JOURNEY, { [c.name]: name, [c.land]: land, [c.arrival]: arrival, [c.scroll.title]: scroll });
-}
+export const HINDI_JOURNEY: JourneyText = { stops: STOPS, sentences: SENTENCES, lands: LANDS };

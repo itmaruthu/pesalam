@@ -18,7 +18,8 @@ export type SrsItem = {
 };
 
 /** The language the learner already speaks. */
-export type HomeLanguage = "en" | "hi";
+export const HOME_LANGUAGES = ["en", "hi", "te", "kn", "ml"] as const;
+export type HomeLanguage = (typeof HOME_LANGUAGES)[number];
 export type UserPrefs = {
   home: HomeLanguage;
   showRoman: boolean;
@@ -219,7 +220,7 @@ export function migrateProgress(raw: unknown): ProgressState {
       ? Object.fromEntries(Object.entries(r.srs as Record<string, SrsItem>).map(([ta, item]) => [REWORDED[ta] ?? ta, item]))
       : {},
     prefs: {
-      home: prefsRaw.home === "hi" ? "hi" : "en",
+      home: HOME_LANGUAGES.find((x) => x === prefsRaw.home) ?? "en",
       showRoman: typeof prefsRaw.showRoman === "boolean" ? prefsRaw.showRoman : true,
       dialect: prefsRaw.dialect === "formal" ? "formal" : "spoken",
       track: prefsRaw.track === "pesu" || prefsRaw.track === "ezhuthu" ? prefsRaw.track : "both",

@@ -60,11 +60,10 @@ import { LessonEnding } from "./components/LessonEnding";
 import { StoryScroll } from "./components/StoryScroll";
 import { LostVerse, StoryJournal, StoryTrail } from "./components/StoryTrail";
 import { Beginning, Login } from "./components/Welcome";
-import { HindiBridges } from "./components/HindiBridges";
+import { Bridges } from "./components/Bridges";
 import { HomeProvider, InHomeLanguage, useSound } from "./components/HomeLanguage";
-import { HindiStart, HomePicker } from "./components/HomePicker";
-import { toHindi } from "./lib/hindi";
-import { HINDI_KEY } from "./lib/devanagari";
+import { HomeStart, HomePicker } from "./components/HomePicker";
+import { HOMES, homeOf } from "./lib/home";
 import { FamilyTab } from "./components/FamilyTab";
 import { ProfileTab } from "./components/ProfileTab";
 import { MangoCatchGame } from "./components/MangoCatchGame";
@@ -108,7 +107,8 @@ function PesalamApp({ onHome }: { onHome: (home: HomeLanguage) => void }) {
   const [, wake] = useState(0);
   const [progress, setProgress] = useState<ProgressState>(createInitialProgress);
   useEffect(() => onHome(progress.prefs.home), [progress.prefs.home]);
-  const t = (en: string) => (progress.prefs.home === "hi" ? toHindi(en) : en);
+  const home = homeOf(progress.prefs.home);
+  const t = (en: string) => (home ? home.t(en) : en);
   const pickHome = (home: HomeLanguage) => setProgress((prev) => ({ ...prev, prefs: { ...prev.prefs, home } }));
   const [letters, showLetters] = useState(false);
   const [river, showRiver] = useState(false);
@@ -363,7 +363,7 @@ function PesalamApp({ onHome }: { onHome: (home: HomeLanguage) => void }) {
         key={talk.id}
         talk={talk}
         replay={replay}
-        next={progress.prefs.home === "hi" ? null : next /* The next one is not in Hindi yet. */}
+        next={home ? null : next /* The next one is only in English so far. */}
         showRoman={progress.prefs.showRoman}
         onSpoke={(line, result) => {
           // "My name is…" is different for everyone, so it is not reviewed later.
@@ -400,7 +400,7 @@ function PesalamApp({ onHome }: { onHome: (home: HomeLanguage) => void }) {
   }
 
   if (session?.kind === "bridges")
-    return <InHomeLanguage><HindiBridges guide={progress.prefs.showRoman} first={!progress.bridges} onFinish={finishBridges} onExit={() => setSession(null)} /></InHomeLanguage>;
+    return <InHomeLanguage><Bridges home={home ?? HOMES.hi} guide={progress.prefs.showRoman} first={!progress.bridges} onFinish={finishBridges} onExit={() => setSession(null)} /></InHomeLanguage>;
 
   if (session?.kind === "grammar") {
     const { grammar } = progress;
@@ -413,9 +413,9 @@ function PesalamApp({ onHome }: { onHome: (home: HomeLanguage) => void }) {
     const level = LEVELS.findIndex((l) => l.modules.includes(module));
     const opened = LEVELS[level + 1] && isOpen(grammar, level + 1) && !LEVELS[level + 1].modules.some((m) => grammar.done.includes(m.id)) ? LEVELS[level + 1] : null;
     // Finishing a level leads into the next one, whichever module was done last.
-    const letterLesson = session.id === "mod_1_letters", hindi = letterLesson && progress.prefs.home === "hi";
-    const next = hindi ? null : opened ? opened.modules[0] : moduleAfter(grammar, session.id); // The next lesson is not in Hindi yet.
-    return <InHomeLanguage on={letterLesson}><LessonViewer key={session.id} module={module} guide={progress.prefs.showRoman} vowels={grammar.vowels} onVowels={finishVowels} opened={hindi ? undefined : opened?.title} first={!grammar.done.includes(session.id)} next={next}
+    const letterLesson = session.id === "mod_1_letters", translated = letterLesson && !!home;
+    const next = translated ? null : opened ? opened.modules[0] : moduleAfter(grammar, session.id); // The next lesson is only in English so far.
+    return <InHomeLanguage on={letterLesson}><LessonViewer key={session.id} module={module} guide={progress.prefs.showRoman} vowels={grammar.vowels} onVowels={finishVowels} opened={translated ? undefined : opened?.title} first={!grammar.done.includes(session.id)} next={next}
       onScore={(percent) => scoreGrammar(session.id, percent)} onExit={() => setSession(null)}
       onNext={() => next && setSession({ kind: "grammar", id: next.id })} /></InHomeLanguage>;
   }
@@ -621,10 +621,10 @@ function PesalamApp({ onHome }: { onHome: (home: HomeLanguage) => void }) {
                 )}
 
                 <View style={{ marginHorizontal: 12, marginBottom: 12, gap: 6 }}>
-                  <Text style={s.toggleLabel}>I know this language best · मेरी भाषा</Text>
+                  <Text style={s.toggleLabel}>I know this language best{home ? ` · ${home.ui.mine}` : ""}</Text>
                   <HomePicker value={progress.prefs.home} onPick={pickHome} />
                 </View>
-                {progress.prefs.home === "hi" && <HindiStart stars={progress.letterStars.length} lesson={progress.grammar.done.includes("mod_1_letters")} quiz={progress.ezhuthu.answeredCorrect.length} pieces={progress.adventure.pieces}
+                {home && <HomeStart home={home} stars={progress.letterStars.length} lesson={progress.grammar.done.includes("mod_1_letters")} quiz={progress.ezhuthu.answeredCorrect.length} pieces={progress.adventure.pieces}
                   onLetters={() => { playSfx("tap"); showLetters(true); }} onLesson={() => { playSfx("tap"); setSession({ kind: "grammar", id: "mod_1_letters" }); }} onQuiz={() => { playSfx("tap"); setLearnMode("ezhuthu"); }} onAdventure={() => { playSfx("tap"); setLearnMode("adventure"); }}
                   bridges={progress.bridges} vowels={progress.grammar.vowels} visited={progress.talks.includes("visit")} fee={LESSON_FEE}
                   onBridges={() => { playSfx("tap"); setSession({ kind: "bridges" }); }} onVowels={() => { playSfx("tap"); setSession({ kind: "grammar", id: "vowels" }); }} onVisit={() => startTalk(TALKS.find((x) => x.id === "visit")!)} />}
@@ -636,9 +636,9 @@ function PesalamApp({ onHome }: { onHome: (home: HomeLanguage) => void }) {
                       setProgress((prev) => ({ ...prev, prefs: { ...prev.prefs, showRoman } }))
                     }
                   />
-                  <Text style={s.toggleLabel}>{progress.prefs.home === "hi" ? "तमिल को हिन्दी अक्षरों में दिखाएँ" : "Show Tanglish helper"}</Text>
+                  <Text style={s.toggleLabel}>{home?.ui.showLetters ?? "Show Tanglish helper"}</Text>
                 </View>
-                {progress.prefs.showRoman && <Text style={{ marginHorizontal: 16, marginBottom: 8, fontSize: 13, lineHeight: 19, color: PALETTE.inkMuted }}>{progress.prefs.home === "hi" ? HINDI_KEY : ROMAN_KEY}</Text>}
+                {progress.prefs.showRoman && <Text style={{ marginHorizontal: 16, marginBottom: 8, fontSize: 13, lineHeight: 19, color: PALETTE.inkMuted }}>{home?.key ?? ROMAN_KEY}</Text>}
 
                 <StoryTrail progress={progress} onLesson={startNode} onScroll={openScroll} />
                 <Text style={s.more}>{t("More to play")}</Text>

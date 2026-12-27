@@ -32,7 +32,7 @@ export function StoryTrail({ progress, onLesson, onScroll }: {
   onLesson: (unit: Unit, index: number) => void;
   onScroll: (chapter: Chapter) => void;
 }) {
-  const t = useT(), sound = useSound(), hindi = useHome() === "hi";
+  const t = useT(), sound = useSound(), home = useHome();
   const step = nextStep(progress);
   const [openId, setOpenId] = useState<string | null | undefined>(undefined);
   const [guide, setGuide] = useState<Unit | null>(null);
@@ -90,8 +90,8 @@ export function StoryTrail({ progress, onLesson, onScroll }: {
                             <Text style={[s.nodeMark, (complete || now) && { color: PALETTE.white }]}>{complete ? "✓" : ph.letter ? ph.letter.char : now ? "▶" : "🔒"}</Text>
                           </Pressable>
                           <Text style={[s.nodeTa, !complete && !now && s.nodeShut]} numberOfLines={2}>{ph.ta}</Text>
-                          {hindi && progress.prefs.showRoman && <Text style={s.nodeSound} numberOfLines={2}>{sound(ph.ta, ph.roman)}</Text>}
-                          <Text style={s.nodeEn} numberOfLines={hindi ? 2 : 1}>{complete && (spoke || wrote) ? `${spoke ? "🎙️" : ""}${wrote ? "✍️" : ""}` : t(ph.en)}</Text>
+                          {home && progress.prefs.showRoman && <Text style={s.nodeSound} numberOfLines={2}>{sound(ph.ta, ph.roman)}</Text>}
+                          <Text style={s.nodeEn} numberOfLines={home ? 2 : 1}>{complete && (spoke || wrote) ? `${spoke ? "🎙️" : ""}${wrote ? "✍️" : ""}` : t(ph.en)}</Text>
                         </View>
                       );
                     })}
