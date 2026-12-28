@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { Animated, Easing, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { PALETTE } from "../lib/theme";
 import { playSfx } from "../lib/sfx";
+import { useCalm } from "./stage/useCalm";
 
 /** Tactile 3D arcade-style button that squishes down on press and springs back. */
 export function BouncyButton({
@@ -86,8 +87,10 @@ export function FloatingBob({
   style?: StyleProp<ViewStyle>;
 }) {
   const bob = useRef(new Animated.Value(0)).current;
+  const calm = useCalm();
 
   useEffect(() => {
+    if (calm) { bob.setValue(0); return; }
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(bob, {
@@ -106,7 +109,7 @@ export function FloatingBob({
     );
     loop.start();
     return () => loop.stop();
-  }, [bob, duration]);
+  }, [bob, duration, calm]);
 
   const translateY = bob.interpolate({ inputRange: [0, 1], outputRange: [0, -amplitude] });
   return <Animated.View style={[style, { transform: [{ translateY }] }]}>{children}</Animated.View>;
@@ -123,9 +126,10 @@ export function WiggleShake({
   style?: StyleProp<ViewStyle>;
 }) {
   const shake = useRef(new Animated.Value(0)).current;
+  const calm = useCalm();
 
   useEffect(() => {
-    if (triggerKey <= 0) return;
+    if (triggerKey <= 0 || calm) return;
     shake.setValue(0);
     Animated.sequence([
       Animated.timing(shake, { toValue: -11, duration: 55, useNativeDriver: true }),
@@ -176,9 +180,10 @@ export function PulseRing({
   size?: number;
 }) {
   const pulse = useRef(new Animated.Value(0)).current;
+  const calm = useCalm();
 
   useEffect(() => {
-    if (!active) {
+    if (!active || calm) {
       pulse.setValue(0);
       return;
     }
@@ -192,7 +197,7 @@ export function PulseRing({
     );
     loop.start();
     return () => loop.stop();
-  }, [active, pulse]);
+  }, [active, pulse, calm]);
 
   if (!active) return null;
 
@@ -273,6 +278,7 @@ const CONFETTI_SPECS = [
 /** Celebratory burst of floating heritage icons whenever triggerKey increments. */
 export function ConfettiBurst({ triggerKey }: { triggerKey: number }) {
   const prog = useRef(new Animated.Value(0)).current;
+  const calm = useCalm();
 
   useEffect(() => {
     if (triggerKey <= 0) return;
@@ -285,7 +291,7 @@ export function ConfettiBurst({ triggerKey }: { triggerKey: number }) {
     }).start();
   }, [triggerKey, prog]);
 
-  if (triggerKey <= 0) return null;
+  if (triggerKey <= 0 || calm) return null;
 
   return (
     <View pointerEvents="none" style={s.confettiWrap}>

@@ -48,7 +48,7 @@ export function EzhuthuGame({ masteredCount, onCorrectQuestion, onFinishRun }: P
     const anim = Animated.timing(timerAnim, {
       toValue: 0,
       duration: ROUND_MS,
-      useNativeDriver: false,
+      useNativeDriver: true,
     });
     anim.start(({ finished }) => {
       if (finished) {
@@ -97,7 +97,6 @@ export function EzhuthuGame({ masteredCount, onCorrectQuestion, onFinishRun }: P
     }
   }
 
-  const barWidth = timerAnim.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] });
 
   return (
     <WiggleShake triggerKey={shakeKey}>
@@ -134,7 +133,7 @@ export function EzhuthuGame({ masteredCount, onCorrectQuestion, onFinishRun }: P
         {step < EZHUTHU.length && q ? (
           <View>
             <View style={s.timerTrack}>
-              <Animated.View style={[s.timerBar, { width: barWidth }]} />
+              <Animated.View style={[s.timerBar, { transform: [{ scaleX: timerAnim }] }]} />
             </View>
             <Text style={s.kicker}>
               {t(q.kind)} · {t(`Round ${step + 1}/${EZHUTHU.length}`)}
@@ -163,7 +162,7 @@ export function EzhuthuGame({ masteredCount, onCorrectQuestion, onFinishRun }: P
                       },
                     ]}
                   >
-                    <Text style={s.padText}>
+                    <Text style={[s.padText, [...opt].length <= 3 && s.padLetter]}>
                       {answered && isRight ? "✓ " : answered && isPicked ? "✕ " : ""}
                       {opt}
                     </Text>
@@ -247,7 +246,7 @@ const s = StyleSheet.create({
     overflow: "hidden",
     marginVertical: 10,
   },
-  timerBar: { height: "100%", backgroundColor: PALETTE.coral, borderRadius: 999 },
+  timerBar: { width: "100%", height: "100%", transformOrigin: "left", backgroundColor: PALETTE.coral, borderRadius: 999 },
   kicker: { fontSize: 11, fontWeight: "900", color: PALETTE.maroon, textTransform: "uppercase" },
   prompt: { fontSize: 19, fontWeight: "900", color: PALETTE.ink, marginTop: 6, textAlign: "center" },
   padGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 14 },
@@ -261,6 +260,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   padText: { color: PALETTE.white, fontWeight: "900", fontSize: 17, textAlign: "center" },
+  padLetter: { fontSize: 32, lineHeight: 48 },
   whyBox: {
     marginTop: 14,
     backgroundColor: PALETTE.ivorySoft,

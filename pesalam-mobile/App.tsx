@@ -476,10 +476,10 @@ function PesalamApp({ onHome }: { onHome: (home: HomeLanguage) => void }) {
           </Pressable>
           <View style={s.hudRow}>
             <View style={s.hudPill}><Text style={s.hudText} accessibilityLabel={`${progress.streak} day streak`}>🪔 {progress.streak}</Text></View>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Bank. Purse ${progress.bank.purse}, savings ${coins(progress)} kaasu`} style={s.hudPill} onPress={() => setTab("bank")}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Bank. Purse ${progress.bank.purse}, savings ${coins(progress)} kaasu`} hitSlop={8} style={s.hudPill} onPress={() => setTab("bank")}>
               <Text style={s.hudText}>👛 {progress.bank.purse}  🪙 {coins(progress)}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={muted ? "Turn sounds on" : "Turn sounds off"} style={s.hudPill} onPress={toggleMute}>
+            <Pressable accessibilityRole="button" accessibilityLabel={muted ? "Turn sounds on" : "Turn sounds off"} hitSlop={8} style={s.hudPill} onPress={toggleMute}>
               <Text style={s.hudText}>{muted ? "🔇" : "🔊"}</Text>
             </Pressable>
           </View>
@@ -543,6 +543,8 @@ function PesalamApp({ onHome }: { onHome: (home: HomeLanguage) => void }) {
               ).map(([m, label]) => (
                 <Pressable
                   key={m}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: learnMode === m }}
                   onPress={() => {
                     playSfx("tap");
                     setLearnMode(m);
