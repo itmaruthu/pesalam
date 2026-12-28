@@ -5,11 +5,12 @@ import { judgeEcho } from "../lib/beats.ts";
 import { devanagari } from "../lib/devanagari.ts";
 import { earRounds, HEROES, lengthName, PAIRS, twinRounds, VOWEL_RULE, VOWELS } from "../lib/grammar/vowels.ts";
 import { judgeVowel } from "../lib/heardVowel.ts";
+import { HEROES as FIGURES } from "../lib/heroes.ts";
 import { toHindi } from "../lib/hindi.ts";
 import { HOMES, homeOf } from "../lib/home.ts";
 import { createInitialProgress, HOME_LANGUAGES, migrateProgress } from "../lib/progress.ts";
 import { SCENES } from "../lib/scenes.ts";
-import { PROLOGUE } from "../lib/story.ts";
+import { CHAPTERS, PROLOGUE } from "../lib/story.ts";
 import { TALKS, TALK_WORDS } from "../lib/talks.ts";
 
 const visit = TALKS.find((t) => t.id === "visit")!;
@@ -55,6 +56,7 @@ for (const home of Object.values(HOMES)) {
     for (const f of ["components/TalkRunner.tsx", "components/WritePad.tsx", "components/Welcome.tsx", "components/grammar/VowelPath.tsx", "components/grammar/VowelCards.tsx", "components/grammar/VowelGames.tsx", "components/grammar/Speak.tsx", "components/grammar/PickRounds.tsx"])
       for (const [, en] of readFileSync(new URL(`../${f}`, import.meta.url), "utf8").matchAll(/\bt\("([^"]+)"\)/g)) has(en);
   });
+  test(`${home.id}: the figures to travel as are translated`, () => FIGURES.forEach((h) => { has(h.who); if (h.from) has(`Meet them in ${CHAPTERS.find((c) => c.id === h.from)!.name}`); }));
   test(`${home.id}: text without a translation is left alone`, () => {
     assert.equal(home.t("Dinner at home"), "Dinner at home");
     assert.equal(home.t("அம்மா"), "அம்மா");

@@ -6,6 +6,26 @@ import { translator } from "./translate.ts";
  * Our own translations: a Telugu speaker should check them before they are called final.
  */
 export const TELUGU_TEXT = `
+Chola king who built the great temple at Thanjavur|తంజావూరు పెద్ద గుడి కట్టించిన చోళ రాజు
+Chola princess, Rajaraja’s wise elder sister|చోళ రాకుమారి, రాజరాజు తెలివైన అక్క
+Chola king whose fleet crossed the ocean|సముద్రం దాటిన నౌకాదళం గల చోళ రాజు
+Queen of Sivaganga who fought the East India Company|ఈస్ట్ ఇండియా కంపెనీతో పోరాడిన శివగంగ రాణి
+Poet of the Thirukkural|తిరుక్కురళ్ కవి
+Hill chief who gave his shawl to a peacock|నెమలికి తన శాలువా ఇచ్చిన కొండ నాయకుడు
+Chief who gave his chariot to a jasmine vine|మల్లె తీగకు తన రథం ఇచ్చిన నాయకుడు
+Early Chola king linked to the Kallanai dam|కల్లణై ఆనకట్టతో పేరు ముడిపడిన తొలి చోళ రాజు
+Epic heroine who fed the hungry|ఆకలిగా ఉన్నవారికి అన్నం పెట్టిన కావ్య నాయిక
+Epic heroine who stood up to a king for justice|న్యాయం కోసం రాజును ఎదిరించిన కావ్య నాయిక
+Beloved poet, adviser to chiefs|అందరికీ ఇష్టమైన కవయిత్రి, నాయకుల సలహాదారు
+Meet them in {0}|వీరిని {0} లో కలవండి
+Talk with your family in Tamil|మీ కుటుంబంతో తమిళంలో మాట్లాడండి
+Practise real conversations aloud. Pesalam hears what you say and helps you fix it. You don’t need to know Tamil letters.|నిజమైన సంభాషణలను పైకి మాట్లాడుతూ నేర్చుకోండి. పేసలాం మీ మాట విని, సరిదిద్దుకోవడానికి సాయం చేస్తుంది. తమిళ అక్షరాలు రాకపోయినా పర్వాలేదు.
+Start speaking Tamil|తమిళం మాట్లాడటం మొదలుపెట్టండి
+Free, with no sign-up.|ఉచితం, సైన్ అప్ అవసరం లేదు.
+Hear Paatti|అమ్మమ్మ మాట వినండి
+You can answer|మీరు ఇలా అనవచ్చు
+I already have a profile|నాకు ముందే ప్రొఫైల్ ఉంది
+When you speak, your recording goes to Sarvam to be turned into text.|మీరు మాట్లాడినప్పుడు, మీ రికార్డింగ్‌ను అక్షరాలుగా మార్చడానికి Sarvam కి పంపుతాం.
 Mom|అమ్మ
 Dad|నాన్న
 Squirrel|ఉడుత

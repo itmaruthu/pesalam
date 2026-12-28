@@ -44,7 +44,7 @@ export function KiliBanner({
           <FloatingBob amplitude={mood === "cheering" ? 7 : 4} duration={mood === "cheering" ? 850 : 1600}>
             <View style={s.avatarWrap}>
               <Image
-                source={require("../assets/kili.webp")}
+                source={require("../assets/kili-small.png")}
                 style={{
                   width: size,
                   height: size,

@@ -59,7 +59,7 @@ import { HeroFace } from "./components/HeroFace";
 import { LessonEnding } from "./components/LessonEnding";
 import { StoryScroll } from "./components/StoryScroll";
 import { LostVerse, StoryJournal, StoryTrail } from "./components/StoryTrail";
-import { Beginning, Login } from "./components/Welcome";
+import { Beginning, Front } from "./components/Welcome";
 import { Bridges } from "./components/Bridges";
 import { HomeProvider, InHomeLanguage, useSound } from "./components/HomeLanguage";
 import { HomeStart, HomePicker } from "./components/HomePicker";
@@ -153,7 +153,9 @@ function PesalamApp({ onHome }: { onHome: (home: HomeLanguage) => void }) {
     const copy = cloud ? migrateProgress(cloud) : null;
     if (copy && copy.xp >= (mine?.xp ?? 0)) mine = copy; // XP only grows, so the larger one is newer.
     await AsyncStorage.setItem(ACCOUNT_KEY, JSON.stringify(next)).catch(() => {});
-    setProgress(mine ?? createInitialProgress());
+    // The language chosen on the first screen comes along.
+    const start = mine ?? createInitialProgress(), home = progress.prefs.home;
+    setProgress(home === "en" ? start : { ...start, prefs: { ...start.prefs, home } });
     setAccount(next);
   }
 
@@ -326,9 +328,9 @@ function PesalamApp({ onHome }: { onHome: (home: HomeLanguage) => void }) {
   }
 
   if (!hydrated) return <View style={s.outer} />;
-  if (!account) return <><StatusBar style="dark" /><Login onAccount={enter} /></>;
+  if (!account) return <><StatusBar style="dark" /><InHomeLanguage><Front home={progress.prefs.home} onHome={pickHome} onAccount={enter} /></InHomeLanguage></>;
   if (!progress.avatar.id)
-    return <InHomeLanguage><Beginning home={progress.prefs.home} onHome={pickHome} scrolls={progress.scrolls} onReady={(hero) => setProgress((prev) => wearAvatar(prev, hero))} /></InHomeLanguage>;
+    return <InHomeLanguage><Beginning scrolls={progress.scrolls} onReady={(hero) => setProgress((prev) => wearAvatar(prev, hero))} /></InHomeLanguage>;
 
   if (letters) {
     return <InHomeLanguage><Alphabet stars={progress.letterStars} roman={progress.prefs.showRoman}

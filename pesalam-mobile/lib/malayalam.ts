@@ -6,6 +6,26 @@ import { translator } from "./translate.ts";
  * Our own translations: a Malayalam speaker should check them before they are called final.
  */
 export const MALAYALAM_TEXT = `
+Chola king who built the great temple at Thanjavur|തഞ്ചാവൂരിലെ വലിയ ക്ഷേത്രം പണിത ചോള രാജാവ്
+Chola princess, Rajaraja’s wise elder sister|ചോള രാജകുമാരി, രാജരാജന്റെ ബുദ്ധിമതിയായ ചേച്ചി
+Chola king whose fleet crossed the ocean|കടൽ കടന്ന കപ്പൽപ്പടയുള്ള ചോള രാജാവ്
+Queen of Sivaganga who fought the East India Company|ഈസ്റ്റ് ഇന്ത്യാ കമ്പനിയോടു പൊരുതിയ ശിവഗംഗയിലെ റാണി
+Poet of the Thirukkural|തിരുക്കുറളിന്റെ കവി
+Hill chief who gave his shawl to a peacock|മയിലിന് സ്വന്തം പുതപ്പു കൊടുത്ത മലനാട്ടു തലവൻ
+Chief who gave his chariot to a jasmine vine|മുല്ലവള്ളിക്ക് സ്വന്തം തേരു കൊടുത്ത തലവൻ
+Early Chola king linked to the Kallanai dam|കല്ലണൈ അണക്കെട്ടുമായി പേരു ചേർന്ന ആദ്യകാല ചോള രാജാവ്
+Epic heroine who fed the hungry|വിശന്നവരെ ഊട്ടിയ ഇതിഹാസ നായിക
+Epic heroine who stood up to a king for justice|നീതിക്കായി രാജാവിനെ നേരിട്ട ഇതിഹാസ നായിക
+Beloved poet, adviser to chiefs|പ്രിയപ്പെട്ട കവയിത്രി, തലവന്മാരുടെ ഉപദേശക
+Meet them in {0}|ഇവരെ {0} യിൽ കാണാം
+Talk with your family in Tamil|കുടുംബത്തോട് തമിഴിൽ സംസാരിക്കൂ
+Practise real conversations aloud. Pesalam hears what you say and helps you fix it. You don’t need to know Tamil letters.|യഥാർത്ഥ സംഭാഷണങ്ങൾ ഉറക്കെ പറഞ്ഞു പഠിക്കൂ. പേസലാം നിങ്ങൾ പറയുന്നത് കേട്ട് തിരുത്താൻ സഹായിക്കും. തമിഴ് അക്ഷരങ്ങൾ അറിയേണ്ടതില്ല.
+Start speaking Tamil|തമിഴ് സംസാരിച്ചു തുടങ്ങൂ
+Free, with no sign-up.|സൗജന്യം, സൈൻ അപ്പ് വേണ്ട.
+Hear Paatti|അമ്മൂമ്മ പറയുന്നത് കേൾക്കൂ
+You can answer|നിങ്ങൾക്ക് ഇങ്ങനെ പറയാം
+I already have a profile|എനിക്ക് മുമ്പേ പ്രൊഫൈൽ ഉണ്ട്
+When you speak, your recording goes to Sarvam to be turned into text.|നിങ്ങൾ സംസാരിക്കുമ്പോൾ, റെക്കോർഡിംഗ് എഴുത്താക്കി മാറ്റാൻ Sarvam ലേക്ക് അയയ്ക്കുന്നു.
 Mom|അമ്മ
 Dad|അച്ഛൻ
 Squirrel|അണ്ണാൻ

@@ -7,6 +7,26 @@ import { translator } from "./translate.ts";
  * Hindi verbs show gender, so the wording avoids guessing who the learner is.
  */
 export const HINDI_TEXT = `
+Chola king who built the great temple at Thanjavur|तंजावुर का विशाल मंदिर बनवाने वाले चोल राजा
+Chola princess, Rajaraja’s wise elder sister|चोल राजकुमारी, राजराज की समझदार बड़ी बहन
+Chola king whose fleet crossed the ocean|चोल राजा, जिनका बेड़ा समुद्र पार गया
+Queen of Sivaganga who fought the East India Company|शिवगंगा की रानी, जो ईस्ट इंडिया कंपनी से लड़ीं
+Poet of the Thirukkural|तिरुक्कुरल के कवि
+Hill chief who gave his shawl to a peacock|पहाड़ी सरदार, जिन्होंने मोर को अपनी शॉल दे दी
+Chief who gave his chariot to a jasmine vine|सरदार, जिन्होंने चमेली की बेल को अपना रथ दे दिया
+Early Chola king linked to the Kallanai dam|शुरुआती चोल राजा, जिनका नाम कल्लणै बाँध से जुड़ा है
+Epic heroine who fed the hungry|महाकाव्य की नायिका, जिन्होंने भूखों को खिलाया
+Epic heroine who stood up to a king for justice|महाकाव्य की नायिका, जो न्याय के लिए राजा के सामने डट गईं
+Beloved poet, adviser to chiefs|सबकी प्रिय कवयित्री, सरदारों की सलाहकार
+Meet them in {0}|इनसे {0} में मिलें
+Talk with your family in Tamil|अपने परिवार से तमिल में बात करें
+Practise real conversations aloud. Pesalam hears what you say and helps you fix it. You don’t need to know Tamil letters.|असली बातचीत बोलकर सीखें। पेसलाम आपकी बात सुनता है और सुधारने में मदद करता है। तमिल अक्षर जानना ज़रूरी नहीं।
+Start speaking Tamil|तमिल बोलना शुरू करें
+Free, with no sign-up.|मुफ़्त, साइन-अप के बिना।
+Hear Paatti|पाट्टि को सुनें
+You can answer|आप कह सकते हैं
+I already have a profile|मेरी प्रोफ़ाइल पहले से है
+When you speak, your recording goes to Sarvam to be turned into text.|जब आप बोलते हैं, आपकी रिकॉर्डिंग को लिखित रूप में बदलने के लिए Sarvam को भेजा जाता है।
 Mom|माँ
 Dad|पिता
 Squirrel|गिलहरी
