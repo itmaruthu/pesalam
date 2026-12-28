@@ -6,6 +6,21 @@ import { translator } from "./translate.ts";
  * Our own translations: a Kannada speaker should check them before they are called final.
  */
 export const KANNADA_TEXT = `
+Close|ಮುಚ್ಚಿ
+Change avatar|ಪಾತ್ರ ಬದಲಿಸಿ
+{0} left|{0} ಉಳಿದಿವೆ
+Complete a land to change your avatar.|ಪಾತ್ರ ಬದಲಿಸಲು ಒಂದು ನೆಲ ಪೂರ್ತಿ ಮಾಡಿ.
+Rajaraja Cholan|ರಾಜರಾಜ ಚೋಳ
+Kundavai|ಕುಂದವೈ
+Rajendra Cholan|ರಾಜೇಂದ್ರ ಚೋಳ
+Velu Nachiyar|ವೇಲು ನಾಚಿಯಾರ್
+Thiruvalluvar|ತಿರುವಳ್ಳುವರ್
+Pegan|ಪೇಗನ್
+Paari|ಪಾರಿ
+Karikalan|ಕರಿಕಾಲ ಚೋಳ
+Manimekalai|ಮಣಿಮೇಖಲೈ
+Kannagi|ಕಣ್ಣಗಿ
+Avvaiyar|ಔವೈಯಾರ್
 Chola king who built the great temple at Thanjavur|ತಂಜಾವೂರಿನ ದೊಡ್ಡ ದೇವಾಲಯ ಕಟ್ಟಿಸಿದ ಚೋಳ ರಾಜ
 Chola princess, Rajaraja’s wise elder sister|ಚೋಳ ರಾಜಕುಮಾರಿ, ರಾಜರಾಜನ ಜಾಣ ಅಕ್ಕ
 Chola king whose fleet crossed the ocean|ಸಮುದ್ರ ದಾಟಿದ ನೌಕಾಪಡೆಯ ಚೋಳ ರಾಜ

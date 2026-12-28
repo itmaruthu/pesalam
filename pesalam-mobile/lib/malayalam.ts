@@ -6,6 +6,21 @@ import { translator } from "./translate.ts";
  * Our own translations: a Malayalam speaker should check them before they are called final.
  */
 export const MALAYALAM_TEXT = `
+Close|അടയ്ക്കുക
+Change avatar|കഥാപാത്രം മാറ്റുക
+{0} left|{0} ബാക്കി
+Complete a land to change your avatar.|കഥാപാത്രം മാറ്റാൻ ഒരു ദേശം പൂർത്തിയാക്കൂ.
+Rajaraja Cholan|രാജരാജ ചോളൻ
+Kundavai|കുന്ദവൈ
+Rajendra Cholan|രാജേന്ദ്ര ചോളൻ
+Velu Nachiyar|വേലു നാച്ചിയാർ
+Thiruvalluvar|തിരുവള്ളുവർ
+Pegan|പേഗൻ
+Paari|പാരി
+Karikalan|കരികാലൻ
+Manimekalai|മണിമേഖല
+Kannagi|കണ്ണകി
+Avvaiyar|ഔവയാർ
 Chola king who built the great temple at Thanjavur|തഞ്ചാവൂരിലെ വലിയ ക്ഷേത്രം പണിത ചോള രാജാവ്
 Chola princess, Rajaraja’s wise elder sister|ചോള രാജകുമാരി, രാജരാജന്റെ ബുദ്ധിമതിയായ ചേച്ചി
 Chola king whose fleet crossed the ocean|കടൽ കടന്ന കപ്പൽപ്പടയുള്ള ചോള രാജാവ്

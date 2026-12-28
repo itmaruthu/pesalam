@@ -6,6 +6,21 @@ import { translator } from "./translate.ts";
  * Our own translations: a Telugu speaker should check them before they are called final.
  */
 export const TELUGU_TEXT = `
+Close|మూసేయండి
+Change avatar|పాత్ర మార్చండి
+{0} left|{0} మిగిలి ఉన్నాయి
+Complete a land to change your avatar.|పాత్ర మార్చడానికి ఒక నేల పూర్తి చేయండి.
+Rajaraja Cholan|రాజరాజ చోళుడు
+Kundavai|కుందవై
+Rajendra Cholan|రాజేంద్ర చోళుడు
+Velu Nachiyar|వేలు నాచియార్
+Thiruvalluvar|తిరువళ్ళువర్
+Pegan|పేగన్
+Paari|పారి
+Karikalan|కరికాల చోళుడు
+Manimekalai|మణిమేఖల
+Kannagi|కణ్ణగి
+Avvaiyar|అవ్వైయార్
 Chola king who built the great temple at Thanjavur|తంజావూరు పెద్ద గుడి కట్టించిన చోళ రాజు
 Chola princess, Rajaraja’s wise elder sister|చోళ రాకుమారి, రాజరాజు తెలివైన అక్క
 Chola king whose fleet crossed the ocean|సముద్రం దాటిన నౌకాదళం గల చోళ రాజు

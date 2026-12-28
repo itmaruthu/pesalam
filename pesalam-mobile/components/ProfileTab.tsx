@@ -9,6 +9,7 @@ import { SoundCheck } from "./SoundNotice";
 import { HomePicker } from "./HomePicker";
 import { HeroFace } from "./HeroFace";
 import { HeroPicker } from "./HeroPicker";
+import { InHomeLanguage, useT } from "./HomeLanguage";
 import { PALETTE } from "../lib/theme";
 
 type Props = {
@@ -20,13 +21,29 @@ type Props = {
   onResetProgress: () => void;
 };
 
-export function ProfileTab({ progress, account, onAvatar, onLogOut, onUpdatePrefs, onResetProgress }: Props) {
-  const [confirmReset, setConfirmReset] = useState(false);
-
+/** Who the learner travels as, in their own language. */
+function AvatarCard({ progress, onAvatar }: Pick<Props, "progress" | "onAvatar">) {
+  const t = useT();
   const [picking, setPicking] = useState(false);
   const hero = HEROES.find((h) => h.id === progress.avatar.id);
   const changes = avatarChanges(progress);
   const treasures = SHOP.filter((i) => progress.bank.owned.includes(i.id));
+  return <>
+    <HeroFace id={progress.avatar.id} size={112} />
+    {hero && <Text style={s.title}>{t(hero.name)}</Text>}
+    {hero && <Text style={[s.sub, { textAlign: "center" }]}>{t(hero.who)}</Text>}
+    {treasures.length > 0 && <Text style={s.treasures} accessibilityLabel={`Treasures: ${treasures.map((x) => x.name).join(", ")}`}>{treasures.map((x) => x.icon).join(" ")}</Text>}
+    {changes > 0 ? (
+      <Pressable accessibilityRole="button" style={s.chip} onPress={() => setPicking(!picking)}>
+        <Text style={s.chipText}>{t(picking ? "Close" : `🎭 Change avatar · ${changes} left`)}</Text>
+      </Pressable>
+    ) : <Text style={[s.sub, { textAlign: "center" }]}>{t("Complete a land to change your avatar.")}</Text>}
+    {picking && changes > 0 && <HeroPicker value={progress.avatar.id} scrolls={progress.scrolls} onPick={(id) => { onAvatar(id); setPicking(false); }} />}
+  </>;
+}
+
+export function ProfileTab({ progress, account, onAvatar, onLogOut, onUpdatePrefs, onResetProgress }: Props) {
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const totalNodes = UNITS.reduce((sum, u) => sum + u.phrases.length, 0);
   const srsCount = Object.keys(progress.srs).length;
@@ -35,16 +52,7 @@ export function ProfileTab({ progress, account, onAvatar, onLogOut, onUpdatePref
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 110 }}>
       <View style={[s.card, { alignItems: "center" }]}>
-        <HeroFace id={progress.avatar.id} size={112} />
-        <Text style={s.title}>{hero?.ta}</Text>
-        <Text style={[s.sub, { textAlign: "center" }]}>{hero?.name} · {hero?.who}</Text>
-        {treasures.length > 0 && <Text style={s.treasures} accessibilityLabel={`Treasures: ${treasures.map((t) => t.name).join(", ")}`}>{treasures.map((t) => t.icon).join(" ")}</Text>}
-        {changes > 0 ? (
-          <Pressable accessibilityRole="button" style={s.chip} onPress={() => setPicking(!picking)}>
-            <Text style={s.chipText}>{picking ? "Close" : `🎭 Change avatar · ${changes} left`}</Text>
-          </Pressable>
-        ) : <Text style={s.sub}>Complete a land to change your avatar.</Text>}
-        {picking && changes > 0 && <HeroPicker value={progress.avatar.id} scrolls={progress.scrolls} onPick={(id) => { onAvatar(id); setPicking(false); }} />}
+        <InHomeLanguage><AvatarCard progress={progress} onAvatar={onAvatar} /></InHomeLanguage>
         <View style={{ alignSelf: "stretch" }}><SoundCheck /></View>
       </View>
 

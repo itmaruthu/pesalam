@@ -7,6 +7,21 @@ import { translator } from "./translate.ts";
  * Hindi verbs show gender, so the wording avoids guessing who the learner is.
  */
 export const HINDI_TEXT = `
+Close|बंद करें
+Change avatar|पात्र बदलें
+{0} left|{0} बाकी
+Complete a land to change your avatar.|पात्र बदलने के लिए एक प्रदेश पूरा करें।
+Rajaraja Cholan|राजराज चोल
+Kundavai|कुंदवै
+Rajendra Cholan|राजेंद्र चोल
+Velu Nachiyar|वेलु नाचियार
+Thiruvalluvar|तिरुवल्लुवर
+Pegan|पेगन
+Paari|पारि
+Karikalan|करिकाल चोल
+Manimekalai|मणिमेकलै
+Kannagi|कण्णगी
+Avvaiyar|औवैयार
 Chola king who built the great temple at Thanjavur|तंजावुर का विशाल मंदिर बनवाने वाले चोल राजा
 Chola princess, Rajaraja’s wise elder sister|चोल राजकुमारी, राजराज की समझदार बड़ी बहन
 Chola king whose fleet crossed the ocean|चोल राजा, जिनका बेड़ा समुद्र पार गया

@@ -56,7 +56,8 @@ for (const home of Object.values(HOMES)) {
     for (const f of ["components/TalkRunner.tsx", "components/WritePad.tsx", "components/Welcome.tsx", "components/grammar/VowelPath.tsx", "components/grammar/VowelCards.tsx", "components/grammar/VowelGames.tsx", "components/grammar/Speak.tsx", "components/grammar/PickRounds.tsx"])
       for (const [, en] of readFileSync(new URL(`../${f}`, import.meta.url), "utf8").matchAll(/\bt\("([^"]+)"\)/g)) has(en);
   });
-  test(`${home.id}: the figures to travel as are translated`, () => FIGURES.forEach((h) => { has(h.who); if (h.from) has(`Meet them in ${CHAPTERS.find((c) => c.id === h.from)!.name}`); }));
+  test(`${home.id}: the figures to travel as are translated`, () => FIGURES.forEach((h) => { has(h.name); assert.doesNotMatch(home.t(h.name), /[A-Za-z\u0B80-\u0BFF]/, h.name); has(h.who); if (h.from) has(`Meet them in ${CHAPTERS.find((c) => c.id === h.from)!.name}`); }));
+  test(`${home.id}: the avatar card on Profile is translated`, () => ["Close", "🎭 Change avatar · 1 left", "Complete a land to change your avatar."].forEach((en) => assert.doesNotMatch(home.t(en), /[A-Za-z]/)));
   test(`${home.id}: text without a translation is left alone`, () => {
     assert.equal(home.t("Dinner at home"), "Dinner at home");
     assert.equal(home.t("அம்மா"), "அம்மா");
