@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useSound } from "./HomeLanguage";
+import { useSound, useT } from "./HomeLanguage";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { speakTamil } from "../lib/api";
 import { REWARD } from "../lib/bank";
@@ -20,7 +20,7 @@ export function StoryScroll({ chapter, replay, onFinish, onExit }: {
 }) {
   const { scroll, found } = chapter;
   const theme = TINAI_THEMES[chapter.tinai];
-  const sound = useSound();
+  const t = useT(), sound = useSound();
   const [stage, setStage] = useState(-1); // -1 reading, then one per question, then the ending
   const [shown, setShown] = useState<number[]>([]);
   const [missed, setMissed] = useState<number[]>([]);
@@ -37,7 +37,7 @@ export function StoryScroll({ chapter, replay, onFinish, onExit }: {
       <Pressable style={{ flex: 1 }} accessibilityRole="button" accessibilityHint="Shows or hides the meaning"
         onPress={() => setShown((all) => (all.includes(i) ? all.filter((n) => n !== i) : [...all, i]))}>
         <Text style={s.ta}>{l.ta}</Text>
-        {shown.includes(i) && <Text style={s.en}>{l.en}</Text>}
+        {shown.includes(i) && <Text style={s.en}>{t(l.en)}</Text>}
       </Pressable>
     </View>
   ));
@@ -48,23 +48,23 @@ export function StoryScroll({ chapter, replay, onFinish, onExit }: {
         <ConfettiBurst triggerKey={done ? 1 : 0} />
         <View style={s.top}>
           <Pressable accessibilityRole="button" accessibilityLabel="Close" style={s.close} onPress={onExit}><Text style={s.closeText}>✕</Text></Pressable>
-          <Text style={s.where}>{chapter.icon} {chapter.ta} · {done ? "Land complete" : "Reading scroll"}</Text>
+          <Text style={s.where}>{chapter.icon} {chapter.ta} · {t(done ? "Land complete" : "Reading scroll")}</Text>
           <View style={{ width: 44 }} />
         </View>
         <ScrollView contentContainerStyle={{ paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
           {stage < 0 && <>
-            <Text style={s.title}>{scroll.title}</Text>
-            <Text style={s.source}>{scroll.kind} · {scroll.source}</Text>
+            <Text style={s.title}>{t(scroll.title)}</Text>
+            <Text style={s.source}>{t(scroll.kind)} · {t(scroll.source)}</Text>
             <View style={s.leaf}>{passage}</View>
-            <Text style={s.hint}>Tap 🔊 to hear a line. Tap a line to see its meaning.</Text>
+            <Text style={s.hint}>{t("Tap 🔊 to hear a line. Tap a line to see its meaning.")}</Text>
           </>}
           {q && <>
-            <Text style={s.source}>Question {stage + 1} of {scroll.questions.length}</Text>
+            <Text style={s.source}>{t(`Question ${stage + 1} of ${scroll.questions.length}`)}</Text>
             <View style={s.asked}>
               <Pressable accessibilityRole="button" accessibilityLabel="Hear the question" style={s.ear} onPress={() => read(q.ta)}><Text style={{ fontSize: 20 }}>🔊</Text></Pressable>
               <View style={{ flex: 1 }}>
                 <Text style={s.title}>{q.ta}</Text>
-                <Text style={s.en}>{q.en}</Text>
+                <Text style={s.en}>{t(q.en)}</Text>
               </View>
             </View>
             {q.options.map((o, i) => {
@@ -76,24 +76,24 @@ export function StoryScroll({ chapter, replay, onFinish, onExit }: {
                     else { playSfx("wrong"); setMissed([...missed, i]); setPeek(true); }
                   }}>
                   <Text style={s.optionTa}>{good ? "✓ " : bad ? "✕ " : ""}{o.ta}</Text>
-                  {(good || bad) && <Text style={s.en}>{o.en}</Text>}
+                  {(good || bad) && <Text style={s.en}>{t(o.en)}</Text>}
                 </Pressable>
               );
             })}
-            {!right && missed.length > 0 && <Text style={s.hint}>Not that one. The answer is in the passage. Read it once more!</Text>}
-            <Pressable accessibilityRole="button" style={s.peek} onPress={() => setPeek(!peek)}><Text style={s.peekText}>{peek ? "Hide the passage" : "📜 Look at the passage again"}</Text></Pressable>
+            {!right && missed.length > 0 && <Text style={s.hint}>{t("Not that one. The answer is in the passage. Read it once more!")}</Text>}
+            <Pressable accessibilityRole="button" style={s.peek} onPress={() => setPeek(!peek)}><Text style={s.peekText}>{t(peek ? "Hide the passage" : "📜 Look at the passage again")}</Text></Pressable>
             {peek && <View style={s.leaf}>{passage}</View>}
           </>}
           {done && <>
             <View style={[s.word, { backgroundColor: theme.bg }]}>
-              <Text style={s.wordLabel}>THE LEAF REMEMBERS</Text>
+              <Text style={s.wordLabel}>{t("The leaf remembers")}</Text>
               <Text style={s.wordTa}>{found.ta}</Text>
-              <Text style={s.wordEn}>{sound(found.ta)} · {found.en}</Text>
+              <Text style={s.wordEn}>{sound(found.ta)} · {t(found.en)}</Text>
               <Pressable accessibilityRole="button" style={s.ear} onPress={() => read(found.ta, true)}><Text style={{ fontSize: 24 }}>🔊</Text></Pressable>
             </View>
-            {!replay && <Text style={s.prize}>🪙 +{REWARD.land} kaasu · 🎭 1 avatar change{newHero ? ` · ${newHero.name} unlocked` : ""}</Text>}
-            <Text style={s.story}>{chapter.ending}</Text>
-            {next && <Text style={s.next}>Next: {next.icon} {next.ta}, {next.land.charAt(0).toLowerCase() + next.land.slice(1)}</Text>}
+            {!replay && <Text style={s.prize}>{t(`🪙 +${REWARD.land} kaasu`)} · {t("🎭 1 avatar change")}{newHero ? ` · ${t(`${newHero.name} unlocked`)}` : ""}</Text>}
+            <Text style={s.story}>{t(chapter.ending)}</Text>
+            {next && <Text style={s.next}>{t("Next land")}: {next.icon} {next.ta}, {t(next.land)}</Text>}
           </>}
         </ScrollView>
         {(stage < 0 || right || done) && (
@@ -102,7 +102,7 @@ export function StoryScroll({ chapter, replay, onFinish, onExit }: {
             if (stage + 1 === scroll.questions.length) { playSfx("fanfare"); onFinish(); }
             setStage(stage + 1); setMissed([]); setRight(false); setPeek(false);
           }}>
-            <Text style={s.go}>{done ? (next ? "Follow the footprints →" : "Close the story") : stage < 0 ? "I’m ready for the questions →" : "Continue →"}</Text>
+            <Text style={s.go}>{t(done ? (next ? "Follow the footprints" : "Close the story") : stage < 0 ? "I’m ready for the questions" : "Continue")}</Text>
           </BouncyButton>
         )}
       </View>

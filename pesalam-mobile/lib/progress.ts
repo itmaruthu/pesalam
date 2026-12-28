@@ -1,3 +1,5 @@
+import { WORLDS } from "./catch.ts";
+import { REMEMBER } from "./quizMaker.ts";
 import { emptyBank, loadBank, type Bank } from "./bank.ts";
 import { CHAPTERS } from "./story.ts";
 import { HEROES } from "./heroes.ts";
@@ -22,6 +24,8 @@ export const HOME_LANGUAGES = ["en", "hi", "te", "kn", "ml"] as const;
 export type HomeLanguage = (typeof HOME_LANGUAGES)[number];
 export type UserPrefs = {
   home: HomeLanguage;
+  /** The learner has picked a language on the first screen. */
+  homeChosen: boolean;
   showRoman: boolean;
   dialect: DialectMode;
   track: TrackFocus;
@@ -55,7 +59,9 @@ export type ProgressState = {
     answeredCorrect: string[]; // question prompts/ids answered correctly at least once
     bestScore: number;
     completedRuns: number;
+    /** Questions asked lately, so the next round asks others. */ recent: string[];
   };
+  /** The most stars won in each Catch world. */ catchStars: Record<string, number>;
   familyMissions: {
     completedDates: string[];
     notes: string[];
@@ -116,7 +122,9 @@ export function createInitialProgress(): ProgressState {
       answeredCorrect: [],
       bestScore: 0,
       completedRuns: 0,
+      recent: [],
     },
+    catchStars: {},
     familyMissions: {
       completedDates: [],
       notes: [],
@@ -124,6 +132,7 @@ export function createInitialProgress(): ProgressState {
     srs: {},
     prefs: {
       home: "en",
+      homeChosen: false,
       showRoman: true,
       dialect: "spoken",
       track: "both",
@@ -207,7 +216,9 @@ export function migrateProgress(raw: unknown): ProgressState {
         : [],
       bestScore: typeof ezRaw.bestScore === "number" ? ezRaw.bestScore : 0,
       completedRuns: typeof ezRaw.completedRuns === "number" ? ezRaw.completedRuns : 0,
+      recent: stringList(ezRaw.recent).slice(-REMEMBER),
     },
+    catchStars: Object.fromEntries(Object.entries(r.catchStars && typeof r.catchStars === "object" ? r.catchStars : {}).filter(([id, n]) => WORLDS.some((w) => w.id === id) && [1, 2, 3].includes(n as number))) as Record<string, number>,
     familyMissions: {
       completedDates: Array.isArray(famRaw.completedDates)
         ? famRaw.completedDates.filter((x): x is string => typeof x === "string")
@@ -221,6 +232,7 @@ export function migrateProgress(raw: unknown): ProgressState {
       : {},
     prefs: {
       home: HOME_LANGUAGES.find((x) => x === prefsRaw.home) ?? "en",
+      homeChosen: prefsRaw.homeChosen === true || HOME_LANGUAGES.slice(1).some((x) => x === prefsRaw.home),
       showRoman: typeof prefsRaw.showRoman === "boolean" ? prefsRaw.showRoman : true,
       dialect: prefsRaw.dialect === "formal" ? "formal" : "spoken",
       track: prefsRaw.track === "pesu" || prefsRaw.track === "ezhuthu" ? prefsRaw.track : "both",

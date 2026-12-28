@@ -16,3 +16,5 @@ export function moduleAfter(g: Grammar, id: string): Module | null {
   const next = ALL_MODULES[ALL_MODULES.findIndex((m) => m.id === id) + 1];
   return next && isOpen(g, LEVELS.findIndex((l) => l.modules.includes(next))) ? next : null;
 }
+/** Lessons whose every word is in all the learners’ languages. The others stay in English, so no screen mixes two. */
+export const translatedLesson = (id: string) => id === "vowels" || id === "cards" || MODULES.some((m) => m.id === id);

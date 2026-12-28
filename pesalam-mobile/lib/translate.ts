@@ -36,7 +36,7 @@ export function translator(text: string, journey: JourneyText): (en: string) => 
     const known: Record<string, string> = { ...journeyOf(journey), ...Object.fromEntries(rows.filter(([en]) => !en.includes("{"))) };
     const shapes = rows.filter(([en]) => en.includes("{"))
       .sort((a, b) => b[0].replace(/\{\d\}/g, "").length - a[0].replace(/\{\d\}/g, "").length) // The most exact sentence first.
-      .map(([en, home]) => ({ like: new RegExp(`^${en.replace(/[.*+?^$()[\]\\|]/g, "\\$&").replace(/\{0\}/g, /^\{0\} (is|or) \{1\}/.test(en) ? "([^A-Za-z]+?)" : "([\\s\\S]+?)").replace(/\{\d\}/g, en === "{0} or {1}" ? "([^A-Za-z]+)" : "([\\s\\S]+?)")}$`, "u"), home })); // “or” joins two Tamil letters, never two English phrases.
+      .map(([en, home]) => ({ like: new RegExp(`^${en.replace(/[.*+?^$()[\]\\|]/g, "\\$&").replace(/\{0\}/g, /^\{0\} (is|or) \{1\}/.test(en) ? "([^A-Za-z]+?)" : "([\\s\\S]+?)").replace(/\{\d\}/g, en === "{0} or {1}" ? "([^A-Za-z]+)" : "([\\s\\S]+?)")}$`, "u"), home, joined: en.includes(" · ") })); // “or” joins two Tamil letters, never two English phrases.
     const seen = new Map<string, string>();
     /** “🐿️ Squirrel” and “வல்லினம் · Hard” are translated part by part. */
     const pieces = (key: string): string | undefined => {
@@ -51,7 +51,10 @@ export function translator(text: string, journey: JourneyText): (en: string) => 
       const before = seen.get(key);
       if (before !== undefined) return before;
       let out = pieces(key) ?? en;
-      for (const { like, home } of shapes) {
+      const bare = key.replace(/^[^\p{L}\p{N}“{]+/u, "");
+      if (bare !== key && Object.hasOwn(known, bare)) return key.slice(0, key.length - bare.length) + known[bare]; // “📅 Tamil month (Oct–Nov)” is one entry with an icon.
+      for (const { like, home, joined } of shapes) {
+        if (!joined && key.includes(" · ")) continue; // Its parts are translated one by one.
         const m = like.exec(key);
         if (!m) continue;
         out = home.replace(/\{(\d)\}/g, (_, n: string) => say(m[+n + 1]));

@@ -8,6 +8,7 @@ import { PALETTE } from "../lib/theme";
 import { SCENES } from "../lib/scenes";
 import { GuideBook } from "./GuideBook";
 import { Stage } from "./stage/Stage";
+import { useHome, useT } from "./HomeLanguage";
 import { BouncyButton } from "./MotionPrimitives";
 
 /** The conversation section: units by place, each with a guidebook and its lessons. */
@@ -15,20 +16,22 @@ export function TalkTab({ done, due, showRoman, challenges, onChallenge, onTalk,
   done: string[]; due: number; showRoman: boolean; challenges: Challenges; onChallenge: (id: ChallengeId) => void; onTalk: (talk: Talk) => void; onReview: () => void;
 }) {
   const next = nextTalk(done);
+  const home = useHome(), t = useT();
+  /** Grandma’s scene is the one that exists in every language. */
+  const own = (en: string) => (next?.id === "visit" ? t(en) : en);
   const wins = (id: ChallengeId) => challenges.won.filter((w) => w.startsWith(`${id}:`)).length;
   const [guide, setGuide] = useState<string | null>(null);
   const book = TALK_GROUPS.find((g) => g.id === guide);
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 110 }} showsVerticalScrollIndicator={false}>
-      <Text style={s.title}>பேசலாம் வா · Conversations</Text>
-      <Text style={s.sub}>Step into a scene and play your part. {done.length}/{TALKS.length} done.</Text>
+      <Text style={s.title}>{t("Conversations")}</Text>
+      <Text style={s.sub}>{t("Step into a scene and play your part.")} {done.length}/{TALKS.length}</Text>
       {next && (
         <View style={s.next}>
-          <Text style={s.nextLabel}>{done.length ? "NEXT FOR YOU" : "START HERE"}</Text>
-          <Text style={s.nextTitle}>{next.icon} {next.title}</Text>
+                    <Text style={s.nextTitle}>{next.icon} {own(next.title)}</Text>
           <Stage key={next.id} place={SCENES[next.id].place} them={SCENES[next.id].them} meDoes={{ gesture: "wave", mood: "happy" }} themDoes={SCENES[next.id].acts[0]} speaking={null} height={210} still label={SCENES[next.id].open} />
-          <Text style={s.nextCan}>Learn to {next.can}.</Text>
-          <BouncyButton onPress={() => onTalk(next)} color={PALETTE.gold} lipColor={PALETTE.goldDark}><Text style={s.start}>▶ Start · 👛 {LESSON_FEE}</Text></BouncyButton>
+          <Text style={s.nextCan}>{own(`Learn to ${next.can}.`)}</Text>
+          <BouncyButton onPress={() => onTalk(next)} color={PALETTE.gold} lipColor={PALETTE.goldDark}><Text style={s.start}>▶ {own("Start")}  👛 {LESSON_FEE}</Text></BouncyButton>
         </View>
       )}
       {due > 0 && (
@@ -38,6 +41,7 @@ export function TalkTab({ done, due, showRoman, challenges, onChallenge, onTalk,
           </BouncyButton>
         </View>
       )}
+      {home && <Text style={[s.sub, { marginTop: 18 }]}>{t("Everything below is in English for now.")}</Text>}
       <Text style={s.section}>Speaking challenges</Text>
       <Text style={[s.sub, { marginBottom: 8 }]}>Free to play. No lines to repeat: use your own words.</Text>
       <View style={{ gap: 8 }}>

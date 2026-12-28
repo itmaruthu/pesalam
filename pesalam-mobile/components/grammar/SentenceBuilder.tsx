@@ -4,6 +4,7 @@ import { PUZZLES, ROLES, type Role } from "../../lib/grammar/lessons";
 import { playSfx } from "../../lib/sfx";
 import { PALETTE } from "../../lib/theme";
 import { p } from "../challenges/Parts";
+import { useT } from "../HomeLanguage";
 import { BouncyButton } from "../MotionPrimitives";
 import { b, hear, TONE } from "./Bits";
 import { DragTile } from "./DragTile";
@@ -12,6 +13,7 @@ type Word = { ta: string; role: Role };
 
 /** Word tiles go into Subject, Object and Predicate boxes. Drag them, or tap them in order. */
 export function SentenceBuilder({ onLock, onDone }: { onLock: (dragging: boolean) => void; onDone: () => void }) {
+  const t = useT();
   const [at, setAt] = useState(0);
   const [placed, setPlaced] = useState<Role[]>([]);
   const [note, setNote] = useState("");
@@ -24,7 +26,7 @@ export function SentenceBuilder({ onLock, onDone }: { onLock: (dragging: boolean
   function put(word: Word, role: Role) {
     if (word.role !== role) {
       playSfx("wrong");
-      setNote(`${word.ta} is the ${ROLES[word.role].en.toLowerCase()} (${ROLES[word.role].ta}). ${word.role === "V" ? "It goes at the end." : word.role === "S" ? "It goes first." : "It goes in the middle."}`);
+      setNote(`${word.ta} = ${t(ROLES[word.role].en)} (${ROLES[word.role].ta}). ${t(word.role === "V" ? "It goes at the end." : word.role === "S" ? "It goes first." : "It goes in the middle.")}`);
       return;
     }
     playSfx("tap");
@@ -44,16 +46,16 @@ export function SentenceBuilder({ onLock, onDone }: { onLock: (dragging: boolean
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={b.label}>SENTENCE {at + 1} OF {PUZZLES.length}</Text>
-      <Text style={[p.lead, { fontWeight: "900" }]}>{puzzle.en}</Text>
-      <Text style={p.tip}>Drag each word into its box, or tap the words in Tamil order.</Text>
+      <Text style={b.label}>{at + 1}/{PUZZLES.length}</Text>
+      <Text style={[p.lead, { fontWeight: "900" }]}>{t(puzzle.en)}</Text>
+      <Text style={p.tip}>{t("Drag each word into its box, or tap the words in Tamil order.")}</Text>
       <View style={{ flexDirection: "row", gap: 6 }}>
         {puzzle.words.map((w) => {
           const r = ROLES[w.role], full = placed.includes(w.role);
           return (
             <View key={w.role} ref={(v) => { boxes.current[w.role] = v; }} accessible accessibilityLabel={`${r.en}, ${r.ta}: ${full ? w.ta : "empty"}`}
               style={{ flex: 1, minHeight: 104, borderRadius: 16, borderWidth: 2, borderStyle: full ? "solid" : "dashed", borderColor: TONE[r.tone].ink, backgroundColor: TONE[r.tone].bg, alignItems: "center", justifyContent: "center", padding: 4 }}>
-              <Text style={[b.label, { color: TONE[r.tone].ink }]}>{r.en}</Text>
+              <Text style={[b.label, { color: TONE[r.tone].ink }]}>{t(r.en)}</Text>
               <Text style={{ fontSize: 11, lineHeight: 17, color: TONE[r.tone].ink, textAlign: "center" }}>{r.ta}</Text>
               <Text numberOfLines={1} adjustsFontSizeToFit style={[b.ta, b.center, { fontSize: 15, lineHeight: 28, minHeight: 28 }]}>{full ? w.ta : " "}</Text>
             </View>
@@ -69,10 +71,10 @@ export function SentenceBuilder({ onLock, onDone }: { onLock: (dragging: boolean
       {done && <>
         <View style={[p.card, p.mine]}>
           <Text style={[b.ta, b.center]}>{puzzle.words.map((w) => w.ta).join(" ")}</Text>
-          <Text style={[p.lead, b.center]}>✓ {puzzle.en}</Text>
+          <Text style={[p.lead, b.center]}>✓ {t(puzzle.en)}</Text>
         </View>
         <BouncyButton color={PALETTE.maroon} lipColor={PALETTE.maroonDark} onPress={() => { if (at === PUZZLES.length - 1) return onDone(); setAt(at + 1); setPlaced([]); setNote(""); }}>
-          <Text style={p.go}>{at === PUZZLES.length - 1 ? "Take the quiz →" : "Next sentence →"}</Text>
+          <Text style={p.go}>{t(at === PUZZLES.length - 1 ? "Take the quiz" : "Next sentence")}</Text>
         </BouncyButton>
       </>}
     </View>

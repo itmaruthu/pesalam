@@ -1,4 +1,5 @@
 import { MALAYALAM_JOURNEY } from "./malayalamJourney.ts";
+import { moreIn } from "./moreText.ts";
 import { translator } from "./translate.ts";
 
 /**
@@ -1023,4 +1024,4 @@ What happens next?|അടുത്തത് എന്താകും?
 Back to the map|ഭൂപടത്തിലേക്ക് തിരികെ
 `;
 
-export const toMalayalam = translator(MALAYALAM_TEXT, MALAYALAM_JOURNEY);
+export const toMalayalam = translator(moreIn(4) + MALAYALAM_TEXT, MALAYALAM_JOURNEY);

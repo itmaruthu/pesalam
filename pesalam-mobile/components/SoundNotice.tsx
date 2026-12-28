@@ -5,6 +5,7 @@ import * as Speech from "expo-speech";
 import { setMic, soundLog } from "../lib/audio";
 import { playSfx } from "../lib/sfx";
 import { PALETTE } from "../lib/theme";
+import { useT } from "./HomeLanguage";
 
 /** If a voice cannot be heard, says why instead of leaving silence. */
 export function SoundNotice() {
@@ -20,12 +21,12 @@ export function SoundNotice() {
 }
 
 const TESTS = [
-  { name: "1 · Chime", run: async () => { playSfx("fanfare"); return "Chime played."; } },
-  { name: "2 · Phone’s voice", run: () => new Promise<string>((done) => {
+  { name: "1. Chime", run: async () => { playSfx("fanfare"); return "Chime played."; } },
+  { name: "2. Phone’s voice", run: () => new Promise<string>((done) => {
     Speech.speak("One, two, three. Can you hear me?", { language: "en-IN", onStart: () => done("The phone is speaking."), onError: () => done("The phone’s voice failed.") });
     setTimeout(() => done("The phone’s voice did not start."), 4000);
   }) },
-  { name: "3 · Tamil voice", run: async () => {
+  { name: "3. Tamil voice", run: async () => {
     const r = await speakTamil("வணக்கம்! சத்தம் கேக்குதா?", { teacher: "avvai" });
     return r.engine === "silent" ? `Not working: ${r.problem ?? "no sound was played."}`
       : r.engine === "device-fallback" ? `This is the phone’s own voice. ${r.problem ?? ""}` : "The Tamil voice is playing.";
@@ -34,10 +35,11 @@ const TESTS = [
 
 /** Three sounds made in three different ways, in the Me tab. Which ones are heard shows where the fault is. */
 export function SoundCheck() {
+  const say = useT();
   const [state, setState] = useState("");
   return (
     <View style={s.check}>
-      <Text style={s.head}>🔊 Sound test</Text>
+      <Text style={s.head}>🔊 {say("Sound test")}</Text>
       <View style={s.row}>
         {TESTS.map((t) => (
           <Pressable key={t.name} accessibilityRole="button" style={s.button} onPress={async () => {
@@ -47,7 +49,7 @@ export function SoundCheck() {
             const result = await t.run();
             soundLog("test", t.name, result);
             setState(result);
-          }}><Text style={s.buttonText}>{t.name}</Text></Pressable>
+          }}><Text style={s.buttonText}>{say(t.name)}</Text></Pressable>
         ))}
       </View>
       {!!state && <Text accessibilityLiveRegion="polite" style={s.text}>{state} {Platform.OS === "web" ? "" : "Press volume up while it plays. If all three are silent, open Control Centre and check that sound goes to the iPhone, not to Bluetooth or AirPlay."}</Text>}

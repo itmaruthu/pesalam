@@ -65,7 +65,7 @@ export function LessonViewer({ module: m, guide, vowels, onVowels, first, next, 
   useEffect(() => () => void stopSpeaking(), [at]);
   const go = (to: number) => { setLock(false); setAt(to); };
   const forward = () => go(at + 1);
-  const label = steps[at + 1] === "play" ? `${ACTIVITY[m.activity!]} →` : steps[at + 1] === "games" ? "🎮 Play the games →" : steps[at + 1] === "quiz" ? "Take the quiz →" : "Next →";
+  const label = steps[at + 1] === "play" ? ACTIVITY[m.activity!] : steps[at + 1] === "games" ? "🎮 Play the games" : steps[at + 1] === "quiz" ? "Take the quiz" : "Next";
   const reading = step === "idea" || typeof step === "number" || (step === "play" && EXPLORE.includes(m.activity!));
 
   const card = typeof step === "number" ? m.cards[step] : null;
@@ -95,7 +95,7 @@ export function LessonViewer({ module: m, guide, vowels, onVowels, first, next, 
       </>}
       {card && !card.path && <CardView guide={guide} card={card} tip={step === m.cards.length - 1 ? m.tip : undefined} />}
       {step === "play" && <>
-        <Text style={p.big}>{ACTIVITY[m.activity!]}</Text>
+        <Text style={p.big}>{t(ACTIVITY[m.activity!])}</Text>
         {PLAY[m.activity!]({ onLock: setLock, onDone: forward })}
       </>}
       {step === "quiz" && <QuizRunner key={tries} questions={quiz} onDone={(n) => { setScore(n); if (n >= PASS) playSfx("fanfare"); onScore(n); forward(); }} />}
@@ -105,8 +105,8 @@ export function LessonViewer({ module: m, guide, vowels, onVowels, first, next, 
         <Text style={p.big}>{t(score >= PASS ? "அருமை! Module complete" : "Almost there!")}</Text>
         <Text style={[p.lead, b.center]}>{t(`${Math.round((score / 100) * quiz.length)} of ${quiz.length} right`)}</Text>
         <Text style={p.tip}>{t(score >= PASS ? (paid ? "🪙 Reward saved in your bank." : "Good practice!") : "Look at the cards once more, then try new questions.")}</Text>
-        {score >= PASS && !!opened && <RuleBox title="NEW LEVEL">🔓 {opened} is open!</RuleBox>}
-        {score >= PASS && next && <BouncyButton onPress={onNext} color={PALETTE.maroon} lipColor={PALETTE.maroonDark}><Text style={p.go}>Next: {next.icon} {next.en}</Text></BouncyButton>}
+        {score >= PASS && !!opened && <RuleBox title="NEW LEVEL">{t(`🔓 ${opened} is open!`)}</RuleBox>}
+        {score >= PASS && next && <BouncyButton onPress={onNext} color={PALETTE.maroon} lipColor={PALETTE.maroonDark}><Text style={p.go}>{t("Next")}: {next.icon} {t(next.en)}</Text></BouncyButton>}
         {score < PASS && <BouncyButton onPress={() => { setTries(tries + 1); go(1); }} color={PALETTE.maroon} lipColor={PALETTE.maroonDark}><Text style={p.go}>{t("See the cards again")}</Text></BouncyButton>}
         <Pressable accessibilityRole="button" style={p.link} onPress={() => { setTries(tries + 1); go(steps.indexOf("quiz")); }}><Text style={p.linkText}>{t("🔁 New questions")}</Text></Pressable>
         <Pressable accessibilityRole="button" style={p.link} onPress={onExit}><Text style={p.linkText}>{t("All grammar lessons")}</Text></Pressable>

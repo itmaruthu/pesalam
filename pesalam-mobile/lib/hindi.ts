@@ -1,4 +1,5 @@
 import { HINDI_JOURNEY } from "./hindiJourney.ts";
+import { moreIn } from "./moreText.ts";
 import { translator } from "./translate.ts";
 
 /**
@@ -1040,4 +1041,4 @@ Back to the map|नक्शे पर वापस
 `;
 
 /** The Hindi for a sentence of the app. Anything without a translation stays as it was. */
-export const toHindi = translator(HINDI_TEXT, HINDI_JOURNEY);
+export const toHindi = translator(moreIn(1) + HINDI_TEXT, HINDI_JOURNEY);

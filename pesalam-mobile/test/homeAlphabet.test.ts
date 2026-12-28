@@ -83,7 +83,7 @@ for (const home of Object.values(HOMES)) {
     ["🥚 Egg", "🐣 Baby", "🦜 Talking", "🧭 Explorer", "📚 Scholar", "👑 Royal", "✨ Legendary", "Speak to Move ✓", "Family 1/3", "+75 XP · +10 coins", "₹40 left", "🌺 Move", "🌺 Buy · 10", "Choose a pair · 3/216 cards", "க் + ஆ = கா · New card!", "+100 XP · Palm leaf found! 🏡", "Try a reply with மான்", "1 of 2 · Listen", "2 of 2 · Speak · Word 2/3", "2 of 3 tries · We’ll move on after three tries.", "Paatti · Praise", "Audio unavailable · Try another tile.", "🔊 Listen", "🔥 3x Combo!"].forEach(has);
   });
   test(`${home.id}: every fixed line on the letter screens is translated`, () => {
-    const files = ["Alphabet", "Pronounce", "TeacherFeedback", "EzhuthuGame", "Adventure", "Activities", "grammar/GrammarGames", "grammar/QuizRunner"];
+    const files = ["Alphabet", "Pronounce", "TeacherFeedback", "QuizGame", "CatchGame", "PlayTab", "ProfileTab", "StoryTrail", "StoryScroll", "Adventure", "Activities", "grammar/GrammarGames", "grammar/QuizRunner"];
     for (const f of files) {
       const code = readFileSync(new URL(`../components/${f}.tsx`, import.meta.url), "utf8");
       for (const line of code.split("\n").filter((l) => /\bt\(|label=|\bsay\(|\btell\(|setSpoken\(|name: |hint=|ask=/.test(l)))

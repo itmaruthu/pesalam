@@ -6,7 +6,7 @@ import type { Account } from "../lib/account";
 import { avatarChanges, SHOP } from "../lib/bank";
 import { HEROES } from "../lib/heroes";
 import { SoundCheck } from "./SoundNotice";
-import { HomePicker } from "./HomePicker";
+import { Choice } from "./challenges/Parts";
 import { HeroFace } from "./HeroFace";
 import { HeroPicker } from "./HeroPicker";
 import { InHomeLanguage, useT } from "./HomeLanguage";
@@ -19,7 +19,22 @@ type Props = {
   onLogOut: () => void;
   onUpdatePrefs: (patch: Partial<ProgressState["prefs"]>) => void;
   onResetProgress: () => void;
+  muted: boolean; onMute: () => void;
+  /** In its own script. */ language: string; onLanguage: () => void;
+  onBank: () => void; onFamily: () => void;
 };
+
+/** The pages that open from here. */
+function Doors({ progress, language, onLanguage, onBank, onFamily }: Pick<Props, "progress" | "language" | "onLanguage" | "onBank" | "onFamily">) {
+  const t = useT();
+  return (
+    <View style={{ gap: 10, marginTop: 12 }}>
+      <Choice icon="🌐" title={t("My language")} text={language} onPress={onLanguage} />
+      <Choice icon="🏛️" title={t("Bank")} text={t("Your purse, savings and treasures")} right={`👛 ${progress.bank.purse}`} onPress={onBank} />
+      <Choice icon="📞" title={t("Family")} text={t("Small missions for your next call home")} onPress={onFamily} />
+    </View>
+  );
+}
 
 /** Who the learner travels as, in their own language. */
 function AvatarCard({ progress, onAvatar }: Pick<Props, "progress" | "onAvatar">) {
@@ -42,7 +57,8 @@ function AvatarCard({ progress, onAvatar }: Pick<Props, "progress" | "onAvatar">
   </>;
 }
 
-export function ProfileTab({ progress, account, onAvatar, onLogOut, onUpdatePrefs, onResetProgress }: Props) {
+function ProfileCards({ progress, account, onAvatar, onLogOut, onUpdatePrefs, onResetProgress, muted, onMute, language, onLanguage, onBank, onFamily }: Props) {
+  const t = useT();
   const [confirmReset, setConfirmReset] = useState(false);
 
   const totalNodes = UNITS.reduce((sum, u) => sum + u.phrases.length, 0);
@@ -52,50 +68,51 @@ export function ProfileTab({ progress, account, onAvatar, onLogOut, onUpdatePref
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 110 }}>
       <View style={[s.card, { alignItems: "center" }]}>
-        <InHomeLanguage><AvatarCard progress={progress} onAvatar={onAvatar} /></InHomeLanguage>
-        <View style={{ alignSelf: "stretch" }}><SoundCheck /></View>
+        <AvatarCard progress={progress} onAvatar={onAvatar} />
       </View>
+      <Doors progress={progress} language={language} onLanguage={onLanguage} onBank={onBank} onFamily={onFamily} />
 
       <View style={s.card}>
-        <Text style={s.kicker}>Today's goal ({progress.dailyXp}/{progress.prefs.dailyGoalXp} XP)</Text>
+        <Text style={s.kicker}>{t("Today’s goal")} ({progress.dailyXp}/{progress.prefs.dailyGoalXp} XP)</Text>
         <View style={s.barTrack}>
           <View style={[s.barFill, { width: `${goalPct}%` }]} />
         </View>
         <View style={s.statsGrid}>
           <View style={s.statBox}>
             <Text style={s.statVal}>🪔 {progress.streak}</Text>
-            <Text style={s.statLabel}>Day streak (best {progress.bestStreak})</Text>
+            <Text style={s.statLabel}>{t(`Day streak (best ${progress.bestStreak})`)}</Text>
           </View>
           <View style={s.statBox}>
             <Text style={s.statVal}>⭐ {progress.xp}</Text>
-            <Text style={s.statLabel}>Total XP</Text>
+            <Text style={s.statLabel}>{t("Total XP")}</Text>
           </View>
           <View style={s.statBox}>
             <Text style={s.statVal}>❄️ {progress.streakFreezes}</Text>
-            <Text style={s.statLabel}>Streak freezes</Text>
+            <Text style={s.statLabel}>{t("Streak freezes")}</Text>
           </View>
           <View style={s.statBox}>
             <Text style={s.statVal}>🧠 {srsCount}</Text>
-            <Text style={s.statLabel}>Phrases in SRS ({progress.doneNodes.length}/{totalNodes} nodes)</Text>
+            <Text style={s.statLabel}>{t(`Phrases to review (${progress.doneNodes.length} of ${totalNodes} lessons)`)}</Text>
           </View>
         </View>
       </View>
 
       <View style={s.card}>
-        <Text style={s.kicker}>Preferences</Text>
-
-        <Text style={s.subLabel}>I know this language best</Text>
-        <View style={{ marginTop: 6, marginBottom: 10 }}><HomePicker value={progress.prefs.home} onPick={(home) => onUpdatePrefs({ home })} /></View>
+        <Text style={s.kicker}>{t("Preferences")}</Text>
 
         <View style={s.prefRow}>
-          <Text style={s.prefLabel}>{progress.prefs.home !== "en" ? "Show Tamil in my letters" : "Show romanised Tamil (Tanglish)"}</Text>
+          <Text style={s.prefLabel}>{t("Game sounds")}</Text>
+          <Switch accessibilityLabel={t("Game sounds")} value={!muted} onValueChange={onMute} />
+        </View>
+        <View style={s.prefRow}>
+          <Text style={s.prefLabel}>{progress.prefs.home !== "en" ? t("Show Tamil in my letters") : `Show Tamil in English letters`}</Text>
           <Switch
             value={progress.prefs.showRoman}
             onValueChange={(showRoman) => onUpdatePrefs({ showRoman })}
           />
         </View>
 
-        <Text style={s.subLabel}>Daily XP Goal</Text>
+        <Text style={s.subLabel}>{t("Daily XP goal")}</Text>
         <View style={s.chipRow}>
           {[20, 30, 50].map((goal) => (
             <Pressable
@@ -110,13 +127,13 @@ export function ProfileTab({ progress, account, onAvatar, onLogOut, onUpdatePref
           ))}
         </View>
 
-        <Text style={s.subLabel}>Learning Track</Text>
+        <Text style={s.subLabel}>{t("What to practise")}</Text>
         <View style={s.chipRow}>
           {(
             [
-              ["both", "Pesu + Ezhuthu"],
-              ["pesu", "Pesu (Spoken)"],
-              ["ezhuthu", "Ezhuthu (Script)"],
+              ["both", "Speaking and writing"],
+              ["pesu", "Speaking"],
+              ["ezhuthu", "Writing"],
             ] as [TrackFocus, string][]
           ).map(([val, label]) => (
             <Pressable
@@ -125,18 +142,18 @@ export function ProfileTab({ progress, account, onAvatar, onLogOut, onUpdatePref
               onPress={() => onUpdatePrefs({ track: val })}
             >
               <Text style={[s.chipText, progress.prefs.track === val && s.chipTextActive]}>
-                {label}
+                {t(label)}
               </Text>
             </Pressable>
           ))}
         </View>
 
-        <Text style={s.subLabel}>Register Focus</Text>
+        <Text style={s.subLabel}>{t("Kind of Tamil")}</Text>
         <View style={s.chipRow}>
           {(
             [
-              ["spoken", "Spoken (At home)"],
-              ["formal", "Formal (Class/Books)"],
+              ["spoken", "Spoken, at home"],
+              ["formal", "Formal, for books"],
             ] as [DialectMode, string][]
           ).map(([val, label]) => (
             <Pressable
@@ -145,22 +162,24 @@ export function ProfileTab({ progress, account, onAvatar, onLogOut, onUpdatePref
               onPress={() => onUpdatePrefs({ dialect: val })}
             >
               <Text style={[s.chipText, progress.prefs.dialect === val && s.chipTextActive]}>
-                {label}
+                {t(label)}
               </Text>
             </Pressable>
           ))}
         </View>
       </View>
 
+      <View style={[s.card, { paddingTop: 2 }]}><SoundCheck /></View>
+
       <View style={s.card}>
-        <Text style={s.kicker}>Account</Text>
-        <Text style={s.sub}>{account.label}{account.uid ? " · saved online" : " · saved on this device only"}</Text>
+        <Text style={s.kicker}>{t("Account")}</Text>
+        <Text style={s.sub}>{account.label}{". "}{t(account.uid ? "Saved online." : "Saved on this device only.")}</Text>
         <Pressable accessibilityRole="button" style={[s.chip, { alignSelf: "flex-start", marginTop: 10 }]} onPress={onLogOut}>
-          <Text style={s.chipText}>{account.id === "guest" ? "Log in with phone or email" : "Log out"}</Text>
+          <Text style={s.chipText}>{t(account.id === "guest" ? "Log in with phone or email" : "Log out")}</Text>
         </Pressable>
         {!confirmReset ? (
           <Pressable style={s.resetBtn} onPress={() => setConfirmReset(true)}>
-            <Text style={s.resetText}>Reset my progress</Text>
+            <Text style={s.resetText}>{t("Reset my progress")}</Text>
           </Pressable>
         ) : (
           <View style={s.chipRow}>
@@ -171,10 +190,10 @@ export function ProfileTab({ progress, account, onAvatar, onLogOut, onUpdatePref
                 setConfirmReset(false);
               }}
             >
-              <Text style={[s.resetText, { color: PALETTE.white }]}>Confirm reset</Text>
+              <Text style={[s.resetText, { color: PALETTE.white }]}>{t("Yes, delete my progress")}</Text>
             </Pressable>
             <Pressable style={s.chip} onPress={() => setConfirmReset(false)}>
-              <Text style={s.chipText}>Cancel</Text>
+              <Text style={s.chipText}>{t("Cancel")}</Text>
             </Pressable>
           </View>
         )}
@@ -182,6 +201,8 @@ export function ProfileTab({ progress, account, onAvatar, onLogOut, onUpdatePref
     </ScrollView>
   );
 }
+
+export const ProfileTab = (props: Props) => <InHomeLanguage><ProfileCards {...props} /></InHomeLanguage>;
 
 const s = StyleSheet.create({
   title: { fontSize: 26, fontWeight: "900", color: PALETTE.maroon, marginTop: 6 },

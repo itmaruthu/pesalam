@@ -1,4 +1,5 @@
 import { KANNADA_JOURNEY } from "./kannadaJourney.ts";
+import { moreIn } from "./moreText.ts";
 import { translator } from "./translate.ts";
 
 /**
@@ -1023,4 +1024,4 @@ What happens next?|ಮುಂದೆ ಏನಾಗುತ್ತದೆ?
 Back to the map|ನಕ್ಷೆಗೆ ಹಿಂತಿರುಗಿ
 `;
 
-export const toKannada = translator(KANNADA_TEXT, KANNADA_JOURNEY);
+export const toKannada = translator(moreIn(3) + KANNADA_TEXT, KANNADA_JOURNEY);

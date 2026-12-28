@@ -5,20 +5,17 @@ import { guessCountry } from "../lib/countries";
 import { CountrySelect } from "./CountrySelect";
 import { PALETTE } from "../lib/theme";
 import { PROLOGUE } from "../lib/story";
-import { HOMES } from "../lib/home";
 import { TALKS } from "../lib/talks";
-import type { HomeLanguage } from "../lib/progress";
 import { useSound, useT } from "./HomeLanguage";
 import { HeroPicker } from "./HeroPicker";
 import { BouncyButton, FloatingBob } from "./MotionPrimitives";
 import { Stage } from "./stage/Stage";
 import { useVoice } from "./stage/useVoice";
 
-const LANGUAGES: [HomeLanguage, string][] = [["en", "English"], ...Object.values(HOMES).map((h): [HomeLanguage, string] => [h.id, h.name])];
 const { them: ASK, me: ANSWER } = TALKS.find((x) => x.id === "visit")!.turns[0];
 
 /** First screen: what Pesalam is, shown with one real exchange. Starting needs no form; saved profiles are one tap away. */
-export function Front({ home, onHome, onAccount }: { home: HomeLanguage; onHome: (home: HomeLanguage) => void; onAccount: (account: Account) => Promise<void> }) {
+export function Front({ language, onLanguage, onAccount }: { /** The one chosen, in its own script. */ language: string; onLanguage: () => void; onAccount: (account: Account) => Promise<void> }) {
   const t = useT(), sound = useSound(), voice = useVoice();
   const wide = useWindowDimensions().width >= 860;
   const [busy, setBusy] = useState(false);
@@ -68,13 +65,7 @@ export function Front({ home, onHome, onAccount }: { home: HomeLanguage; onHome:
         <View style={s.brand}>
           <Image accessible={false} source={require("../assets/kili-small.png")} style={{ width: 40, height: 40, borderRadius: 20 }} />
           <Text style={s.name}>பேசலாம்</Text><Text style={s.latin}>Pesalam</Text>
-        </View>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Which language do you know best?" style={s.languages}>
-          {LANGUAGES.map(([id, name]) => (
-            <Pressable key={id} accessibilityRole="radio" accessibilityState={{ checked: home === id }} accessibilityLabel={name} onPress={() => onHome(id)} style={[s.language, home === id && s.chosen]}>
-              <Text style={[s.languageName, home === id && { color: PALETTE.maroon, fontWeight: "900" }]}>{name}</Text>
-            </Pressable>
-          ))}
+          <Pressable accessibilityRole="button" accessibilityLabel={`Change language. Now ${language}`} onPress={() => { voice.hush(); onLanguage(); }} style={s.language}><Text style={s.languageName}>🌐 {language}</Text></Pressable>
         </View>
         {wide ? <View style={{ flexDirection: "row", gap: 56, alignItems: "center", marginTop: 32 }}><View style={{ flex: 1, gap: 20 }}>{words}{start}{rest}</View>{scene}</View> : <>{words}{start}{scene}{rest}</>}
       </ScrollView>
@@ -83,13 +74,13 @@ export function Front({ home, onHome, onAccount }: { home: HomeLanguage; onHome:
 }
 
 /** Open a saved profile with a phone number or email. */
-function Login({ onAccount, onBack }: { onAccount: (account: Account) => Promise<void>; onBack: () => void }) {
+export function Login({ onAccount, onBack, fresh = false }: { onAccount: (account: Account) => Promise<void>; onBack: () => void; /** Starts on “I’m new”. */ fresh?: boolean }) {
   const [byPhone, setByPhone] = useState(true);
   const [country, setCountry] = useState(() => guessCountry());
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [isNew, setIsNew] = useState(true);
+  const [isNew, setIsNew] = useState(fresh);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -152,10 +143,10 @@ function Login({ onAccount, onBack }: { onAccount: (account: Account) => Promise
           {!!error && <Text accessibilityLiveRegion="polite" style={s.error}>{error}</Text>}
           <View style={{ marginTop: 14 }}>
             <BouncyButton disabled={busy} onPress={() => void submit()} color={PALETTE.maroon} lipColor={PALETTE.maroonDark}>
-              <Text style={s.go}>{busy ? "Opening…" : cloudReady && !isNew ? "Log in" : "Begin the journey"}</Text>
+              <Text style={s.go}>{busy ? "Opening…" : cloudReady && !isNew ? "Log in" : cloudReady ? "Create my account" : "Open my profile"}</Text>
             </BouncyButton>
           </View>
-          <Text style={s.small}>{cloudReady ? "Your progress follows you to any device." : "Your progress is saved on this device only. No code or message is sent."}</Text>
+          <Text style={s.small}>{cloudReady ? "Your progress follows you to any device." : "This opens a profile kept on this device. It cannot be opened on another phone or browser yet."}</Text>
         </View>
         <Pressable accessibilityRole="button" disabled={busy} style={s.guest} onPress={onBack}>
           <Text style={s.guestText}>← Back</Text>
@@ -205,10 +196,8 @@ const s = StyleSheet.create({
   brand: { flexDirection: "row", alignItems: "center", gap: 10 },
   name: { fontSize: 22, lineHeight: 36, fontWeight: "900", color: PALETTE.maroon },
   latin: { fontSize: 16, fontWeight: "700", color: PALETTE.inkMuted },
-  languages: { flexDirection: "row", flexWrap: "wrap", columnGap: 16, marginTop: 4 },
-  language: { minHeight: 44, minWidth: 44, justifyContent: "center", borderBottomWidth: 3, borderColor: "transparent" },
-  chosen: { borderColor: PALETTE.maroon },
-  languageName: { fontSize: 15, lineHeight: 24, fontWeight: "600", color: PALETTE.ink },
+  language: { marginLeft: "auto", minHeight: 44, justifyContent: "center" },
+  languageName: { fontSize: 15, lineHeight: 24, fontWeight: "800", color: PALETTE.indigo },
   promise: { fontSize: 31, lineHeight: 44, fontWeight: "900", color: PALETTE.maroon, marginTop: 12 },
   about: { fontSize: 16, lineHeight: 25, color: PALETTE.ink, marginTop: 6 },
   scene: { marginVertical: 12, gap: 8 },

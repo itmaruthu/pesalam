@@ -1,4 +1,5 @@
 import { TELUGU_JOURNEY } from "./teluguJourney.ts";
+import { moreIn } from "./moreText.ts";
 import { translator } from "./translate.ts";
 
 /**
@@ -1023,4 +1024,4 @@ What happens next?|తర్వాత ఏం జరుగుతుంది?
 Back to the map|పటానికి తిరిగి
 `;
 
-export const toTelugu = translator(TELUGU_TEXT, TELUGU_JOURNEY);
+export const toTelugu = translator(moreIn(2) + TELUGU_TEXT, TELUGU_JOURNEY);
