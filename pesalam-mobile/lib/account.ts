@@ -13,7 +13,6 @@ export const cloudReady = !!KEY && !!PROJECT;
 
 export type Account = { id: string; label: string; uid?: string; refreshToken?: string };
 export const GUEST: Account = { id: "guest", label: "Guest" };
-export const ACCOUNT_KEY = "pesalam-account";
 
 export type Identity = { id: string; kind: "phone" | "email" };
 

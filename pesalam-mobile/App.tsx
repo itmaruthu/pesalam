@@ -11,7 +11,7 @@ import { CHAPTERS, BEATS, lessonOpen, nextStep as findNextStep, nodeDone, type C
 import {
   buy, canStart, finishLand, LESSON_FEE, openPurse, payForLesson, REWARD, rewardLesson, wearAvatar,
 } from "./lib/bank";
-import { ACCOUNT_KEY, cloudReady, GUEST, loadCloud, saveCloud, type Account } from "./lib/account";
+import { cloudReady, GUEST, loadCloud, saveCloud, type Account } from "./lib/account";
 import {
   adjustConfidence,
   finishTalk,
@@ -84,7 +84,8 @@ type ActiveSession =
   | { kind: "review"; exercises: Exercise[] };
 
 const sandboxRun = typeof location !== "undefined" && location.search === "?adventure-test";
-const progressKey = (account: Account) => (account.id === GUEST.id ? STORAGE_KEY : `${STORAGE_KEY}:${account.id}`);
+/** Each person's progress is kept apart. A guest's is never saved. */
+const progressKey = (account: Account) => `${STORAGE_KEY}:${account.id}`;
 const readSaved = async (key: string): Promise<ProgressState | null> => {
   try {
     const raw = await AsyncStorage.getItem(key);
@@ -125,43 +126,24 @@ function PesalamApp({ onHome }: { onHome: (home: HomeLanguage) => void }) {
   const [session, setSession] = useState<ActiveSession | null>(null);
   const [muted, setMuted] = useState(false);
 
+  // Every load starts at the login screen with nothing carried over; logging in brings that person's progress back.
   useEffect(() => {
-    if (sandboxRun) {
-      setProgress((prev) => wearAvatar(prev, "rajaraja"));
-      setHydrated(true);
-      return;
-    }
-    void (async () => {
-      try {
-        const raw = await AsyncStorage.getItem(ACCOUNT_KEY);
-        const saved = raw ? (JSON.parse(raw) as Account) : null;
-        if (saved?.id) {
-          setProgress((await readSaved(progressKey(saved))) ?? createInitialProgress());
-          setAccount(saved);
-        }
-      } catch {
-        // No usable account: show the login screen.
-      } finally {
-        setHydrated(true);
-      }
-    })();
+    if (sandboxRun) setProgress((prev) => wearAvatar(prev, "rajaraja"));
+    setHydrated(true);
   }, []);
 
   async function enter(next: Account, isNew?: boolean) {
-    let mine = await readSaved(progressKey(next));
-    if (!cloudReady && next.id !== GUEST.id) {
+    const guest = next.id === GUEST.id;
+    let mine = guest ? null : await readSaved(progressKey(next));
+    if (!cloudReady && !guest) {
       if (isNew && mine) throw Error("This profile is already on this device. Choose “Log in”.");
       if (!isNew && !mine) throw Error("No profile with this on this device yet. Choose “Sign up”.");
     }
-    if (!mine && next.id !== GUEST.id) {
-      // Someone who tried the app first keeps what they learned.
-      mine = await readSaved(STORAGE_KEY);
-      if (mine) await AsyncStorage.removeItem(STORAGE_KEY);
-    }
+    // A guest who signs up without leaving keeps what they just learned.
+    if (!mine && isNew && account?.id === GUEST.id) mine = progress;
     const cloud = await loadCloud(next);
     const copy = cloud ? migrateProgress(cloud) : null;
     if (copy && copy.xp >= (mine?.xp ?? 0)) mine = copy; // XP only grows, so the larger one is newer.
-    await AsyncStorage.setItem(ACCOUNT_KEY, JSON.stringify(next)).catch(() => {});
     setProgress(mine ?? createInitialProgress()); // A new learner is asked for a language next.
     setAccount(next);
     setLoggingIn(false);
@@ -169,14 +151,13 @@ function PesalamApp({ onHome }: { onHome: (home: HomeLanguage) => void }) {
 
   async function leave() {
     if (account) await saveCloud(account, progress).catch(() => {});
-    await AsyncStorage.removeItem(ACCOUNT_KEY).catch(() => {});
     setAccount(null);
     setProgress(createInitialProgress());
     setTab("learn");
   }
 
   useEffect(() => {
-    if (sandboxRun || !hydrated || !account) return;
+    if (sandboxRun || !hydrated || !account || account.id === GUEST.id) return;
     AsyncStorage.setItem(progressKey(account), JSON.stringify(progress)).catch(() => {});
     const timer = setTimeout(() => void saveCloud(account, progress).catch(() => {}), 4000);
     return () => clearTimeout(timer);

@@ -173,9 +173,9 @@ function ProfileCards({ progress, account, onAvatar, onLogOut, onUpdatePrefs, on
 
       <View style={s.card}>
         <Text style={s.kicker}>{t("Account")}</Text>
-        <Text style={s.sub}>{account.label}{". "}{t(account.uid ? "Saved online." : "Saved on this device only.")}</Text>
+        <Text style={s.sub}>{account.label}{". "}{t(account.id === "guest" ? "Your progress is not saved. Sign up to keep it." : account.uid ? "Saved online." : "Saved on this device only.")}</Text>
         <Pressable accessibilityRole="button" style={[s.chip, { alignSelf: "flex-start", marginTop: 10 }]} onPress={onLogOut}>
-          <Text style={s.chipText}>{t(account.id === "guest" ? "Log in with phone or email" : "Log out")}</Text>
+          <Text style={s.chipText}>{t(account.id === "guest" ? "Sign up or log in" : "Log out")}</Text>
         </Pressable>
         {!confirmReset ? (
           <Pressable style={s.resetBtn} onPress={() => setConfirmReset(true)}>

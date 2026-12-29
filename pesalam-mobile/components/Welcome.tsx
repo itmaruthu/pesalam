@@ -1,69 +1,35 @@
 import React, { useState } from "react";
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { cloudReady, GUEST, readEmail, readPhone, signIn, type Account } from "../lib/account";
 import { guessCountry } from "../lib/countries";
 import { CountrySelect } from "./CountrySelect";
 import { PALETTE } from "../lib/theme";
 import { PROLOGUE } from "../lib/story";
-import { TALKS } from "../lib/talks";
-import { useSound, useT } from "./HomeLanguage";
+import { useT } from "./HomeLanguage";
 import { HeroPicker } from "./HeroPicker";
 import { BouncyButton, FloatingBob } from "./MotionPrimitives";
-import { Stage } from "./stage/Stage";
-import { useVoice } from "./stage/useVoice";
 
 /** Opens an account; `isNew` says whether the person chose to sign up. */
 export type Enter = (account: Account, isNew?: boolean) => Promise<void>;
 
-const { them: ASK, me: ANSWER } = TALKS.find((x) => x.id === "visit")!.turns[0];
-
 /** First screen: sign up, log in or go on as a guest. The language is asked next. */
 export function Front({ onAccount }: { onAccount: Enter }) {
-  const t = useT(), sound = useSound(), voice = useVoice();
-  const wide = useWindowDimensions().width >= 860;
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<"signup" | "login" | null>(null);
   if (form) return <Login fresh={form === "signup"} onAccount={onAccount} onBack={() => setForm(null)} />;
-  const line = (x: typeof ASK) => <>
-    <Text style={s.ta}>{x.ta}</Text>
-    <Text style={s.small2}>{sound(x.ta, x.roman)}</Text>
-    <Text style={s.meaning}>{t(x.en)}</Text>
-  </>;
-  const words = (
-    <View style={wide && { flex: 1 }}>
-      <Text accessibilityRole="header" style={[s.promise, wide && { fontSize: 46, lineHeight: 64 }]}>{t("Talk with your family in Tamil")}</Text>
-      <Text style={s.about}>{t("Practise real conversations aloud. Pesalam hears what you say and helps you fix it. You don’t need to know Tamil letters.")}</Text>
-    </View>
-  );
-  const scene = (
-    <View style={[s.scene, wide && { flex: 1 }]}>
-      <Stage place="thinnai" them="paatti" meDoes={{ gesture: voice.speaking ? "listen" : "pray", mood: "happy" }} themDoes={{ gesture: "welcome", mood: "happy" }} speaking={voice.speaking} mouth={voice.mouth} height={wide ? 300 : 230} curtain label={`Paatti: ${ASK.ta}`} />
-      <Pressable accessibilityRole="button" accessibilityLabel={`${t("Hear Paatti")}: ${ASK.ta}`} onPress={() => void voice.say(ASK.ta, "them", "avvai")} style={({ pressed }) => [s.ask, pressed && { backgroundColor: PALETTE.ivorySoft }]}>
-        <View style={{ flex: 1 }}>{line(ASK)}</View>
-        <Text style={s.hear}>🔊 {t("Hear Paatti")}</Text>
-      </Pressable>
-      <View style={s.answer}>
-        <Text style={s.hint}>{t("You can answer")}</Text>
-        {line(ANSWER)}
-      </View>
-    </View>
-  );
-  const start = (
-    <View style={[{ gap: 10 }, wide ? { maxWidth: 400 } : { marginTop: 16 }]}>
-      <BouncyButton disabled={busy} onPress={() => { voice.hush(); setForm("signup"); }} color={PALETTE.maroon} lipColor={PALETTE.maroonDark}><Text style={s.go}>Sign up</Text></BouncyButton>
-      <BouncyButton disabled={busy} onPress={() => { voice.hush(); setForm("login"); }} color={PALETTE.white} lipColor={PALETTE.goldBorder}><Text style={[s.go, { color: PALETTE.maroon }]}>Log in</Text></BouncyButton>
-      <Pressable accessibilityRole="button" disabled={busy} style={[s.guest, { marginTop: 0 }]} onPress={() => { voice.hush(); setBusy(true); void onAccount(GUEST).catch(() => setBusy(false)); }}><Text style={s.guestText}>Continue as guest</Text></Pressable>
-    </View>
-  );
-  const rest = <Text style={[s.small, { marginTop: 4 }, wide && { maxWidth: 400 }]}>{t("When you speak, your recording goes to Sarvam to be turned into text.")}</Text>;
   return (
     <View style={s.outer}>
-      <ScrollView style={{ width: "100%" }} contentContainerStyle={[s.front, wide && { maxWidth: 1080, paddingTop: 36 }]}>
-        <View style={s.brand}>
-          <Image accessible={false} source={require("../assets/kili-small.png")} style={{ width: 40, height: 40, borderRadius: 20 }} />
-          <Text style={s.name}>பேசலாம்</Text><Text style={s.latin}>Pesalam</Text>
+      <ScrollView style={{ width: "100%" }} contentContainerStyle={[s.page, { justifyContent: "center" }]}>
+        <FloatingBob amplitude={6} duration={1500}><Image accessible={false} source={require("../assets/kili-small.png")} style={s.kili} /></FloatingBob>
+        <Text style={s.logo}>பேசலாம்</Text>
+        <Text accessibilityRole="header" style={s.promise}>Talk with your family in Tamil</Text>
+        <View style={s.choices}>
+          <BouncyButton disabled={busy} onPress={() => setForm("signup")} color={PALETTE.maroon} lipColor={PALETTE.maroonDark}><Text style={s.go}>Sign up</Text></BouncyButton>
+          <BouncyButton disabled={busy} onPress={() => setForm("login")} color={PALETTE.white} lipColor={PALETTE.goldBorder}><Text style={[s.go, { color: PALETTE.maroon }]}>Log in</Text></BouncyButton>
+          <Pressable accessibilityRole="button" disabled={busy} style={[s.guest, { marginTop: 0 }]} onPress={() => { setBusy(true); void onAccount(GUEST).catch(() => setBusy(false)); }}><Text style={s.guestText}>Continue as guest</Text></Pressable>
         </View>
-        {wide ? <View style={{ flexDirection: "row", gap: 56, alignItems: "center", marginTop: 32 }}><View style={{ flex: 1, gap: 20 }}>{words}{start}{rest}</View>{scene}</View> : <>{words}{start}{scene}{rest}</>}
+        <Text style={s.small}>Sign up to keep your progress. A guest starts fresh each time.</Text>
+        <Text style={s.small}>When you speak, your recording goes to Sarvam to be turned into text.</Text>
       </ScrollView>
     </View>
   );
@@ -186,20 +152,8 @@ export function Beginning({ scrolls, onReady }: { scrolls: string[]; onReady: (h
 }
 
 const s = StyleSheet.create({
-  front: { flexGrow: 1, width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 20, paddingTop: Platform.OS === "web" ? 16 : 56, paddingBottom: 32 },
-  brand: { flexDirection: "row", alignItems: "center", gap: 10 },
-  name: { fontSize: 22, lineHeight: 36, fontWeight: "900", color: PALETTE.maroon },
-  latin: { fontSize: 16, fontWeight: "700", color: PALETTE.inkMuted },
-  promise: { fontSize: 31, lineHeight: 44, fontWeight: "900", color: PALETTE.maroon, marginTop: 12 },
-  about: { fontSize: 16, lineHeight: 25, color: PALETTE.ink, marginTop: 6 },
-  scene: { marginVertical: 12, gap: 8 },
-  ask: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 60, borderRadius: 14, borderWidth: 2, borderColor: PALETTE.bronze, backgroundColor: PALETTE.white, paddingHorizontal: 14, paddingVertical: 8 },
-  hear: { color: PALETTE.indigo, fontWeight: "800", fontSize: 14, lineHeight: 22, maxWidth: 110, textAlign: "center" },
-  answer: { paddingHorizontal: 14, borderLeftWidth: 4, borderColor: PALETTE.gold },
-  hint: { fontSize: 13, lineHeight: 21, fontWeight: "800", color: PALETTE.inkMuted },
-  ta: { fontSize: 18, lineHeight: 28, fontWeight: "800", color: PALETTE.ink },
-  small2: { fontSize: 14, lineHeight: 22, color: PALETTE.inkMuted },
-  meaning: { fontSize: 14, lineHeight: 22, color: PALETTE.ink },
+  promise: { fontSize: 20, lineHeight: 30, fontWeight: "800", color: PALETTE.ink, textAlign: "center" },
+  choices: { width: "100%", gap: 12, marginTop: 32 },
   outer: { flex: 1, backgroundColor: PALETTE.ivory, alignItems: "center" },
   page: { flexGrow: 1, width: "100%", maxWidth: 480, alignSelf: "center", alignItems: "center", paddingHorizontal: 20, paddingTop: 60, paddingBottom: 40 },
   kili: { width: 116, height: 116, borderRadius: 58, borderWidth: 4, borderColor: PALETTE.gold },
