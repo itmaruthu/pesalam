@@ -12,15 +12,18 @@ import { BouncyButton, FloatingBob } from "./MotionPrimitives";
 import { Stage } from "./stage/Stage";
 import { useVoice } from "./stage/useVoice";
 
+/** Opens an account; `isNew` says whether the person chose to sign up. */
+export type Enter = (account: Account, isNew?: boolean) => Promise<void>;
+
 const { them: ASK, me: ANSWER } = TALKS.find((x) => x.id === "visit")!.turns[0];
 
-/** First screen: what Pesalam is, shown with one real exchange. Starting needs no form; saved profiles are one tap away. */
-export function Front({ language, onLanguage, onAccount }: { /** The one chosen, in its own script. */ language: string; onLanguage: () => void; onAccount: (account: Account) => Promise<void> }) {
+/** First screen: sign up, log in or go on as a guest. The language is asked next. */
+export function Front({ onAccount }: { onAccount: Enter }) {
   const t = useT(), sound = useSound(), voice = useVoice();
   const wide = useWindowDimensions().width >= 860;
   const [busy, setBusy] = useState(false);
-  const [login, setLogin] = useState(false);
-  if (login) return <Login onAccount={onAccount} onBack={() => setLogin(false)} />;
+  const [form, setForm] = useState<"signup" | "login" | null>(null);
+  if (form) return <Login fresh={form === "signup"} onAccount={onAccount} onBack={() => setForm(null)} />;
   const line = (x: typeof ASK) => <>
     <Text style={s.ta}>{x.ta}</Text>
     <Text style={s.small2}>{sound(x.ta, x.roman)}</Text>
@@ -46,26 +49,19 @@ export function Front({ language, onLanguage, onAccount }: { /** The one chosen,
     </View>
   );
   const start = (
-    <View style={wide ? { maxWidth: 400 } : { marginTop: 14 }}>
-      <BouncyButton disabled={busy} onPress={() => { voice.hush(); setBusy(true); void onAccount(GUEST).catch(() => setBusy(false)); }} color={PALETTE.maroon} lipColor={PALETTE.maroonDark}>
-        <Text style={s.go}>{t("Start speaking Tamil")}</Text>
-      </BouncyButton>
-      <Text style={[s.small, { marginTop: 8 }]}>{t("Free, with no sign-up.")}</Text>
+    <View style={[{ gap: 10 }, wide ? { maxWidth: 400 } : { marginTop: 16 }]}>
+      <BouncyButton disabled={busy} onPress={() => { voice.hush(); setForm("signup"); }} color={PALETTE.maroon} lipColor={PALETTE.maroonDark}><Text style={s.go}>Sign up</Text></BouncyButton>
+      <BouncyButton disabled={busy} onPress={() => { voice.hush(); setForm("login"); }} color={PALETTE.white} lipColor={PALETTE.goldBorder}><Text style={[s.go, { color: PALETTE.maroon }]}>Log in</Text></BouncyButton>
+      <Pressable accessibilityRole="button" disabled={busy} style={[s.guest, { marginTop: 0 }]} onPress={() => { voice.hush(); setBusy(true); void onAccount(GUEST).catch(() => setBusy(false)); }}><Text style={s.guestText}>Continue as guest</Text></Pressable>
     </View>
   );
-  const rest = (
-    <View style={wide && { maxWidth: 400 }}>
-      <Pressable accessibilityRole="button" disabled={busy} style={s.guest} onPress={() => { voice.hush(); setLogin(true); }}><Text style={s.guestText}>{t("I already have a profile")}</Text></Pressable>
-      <Text style={[s.small, { marginTop: 4 }]}>{t("When you speak, your recording goes to Sarvam to be turned into text.")}</Text>
-    </View>
-  );
+  const rest = <Text style={[s.small, { marginTop: 4 }, wide && { maxWidth: 400 }]}>{t("When you speak, your recording goes to Sarvam to be turned into text.")}</Text>;
   return (
     <View style={s.outer}>
       <ScrollView style={{ width: "100%" }} contentContainerStyle={[s.front, wide && { maxWidth: 1080, paddingTop: 36 }]}>
         <View style={s.brand}>
           <Image accessible={false} source={require("../assets/kili-small.png")} style={{ width: 40, height: 40, borderRadius: 20 }} />
           <Text style={s.name}>பேசலாம்</Text><Text style={s.latin}>Pesalam</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Change language. Now ${language}`} onPress={() => { voice.hush(); onLanguage(); }} style={s.language}><Text style={s.languageName}>🌐 {language}</Text></Pressable>
         </View>
         {wide ? <View style={{ flexDirection: "row", gap: 56, alignItems: "center", marginTop: 32 }}><View style={{ flex: 1, gap: 20 }}>{words}{start}{rest}</View>{scene}</View> : <>{words}{start}{scene}{rest}</>}
       </ScrollView>
@@ -74,7 +70,7 @@ export function Front({ language, onLanguage, onAccount }: { /** The one chosen,
 }
 
 /** Open a saved profile with a phone number or email. */
-export function Login({ onAccount, onBack, fresh = false }: { onAccount: (account: Account) => Promise<void>; onBack: () => void; /** Starts on “I’m new”. */ fresh?: boolean }) {
+export function Login({ onAccount, onBack, fresh = false }: { onAccount: Enter; onBack: () => void; /** Starts on “Sign up”. */ fresh?: boolean }) {
   const [byPhone, setByPhone] = useState(true);
   const [country, setCountry] = useState(() => guessCountry());
   const [phone, setPhone] = useState("");
@@ -91,7 +87,7 @@ export function Login({ onAccount, onBack, fresh = false }: { onAccount: (accoun
     setError("");
     setBusy(true);
     try {
-      await onAccount(await signIn(identity, password, isNew));
+      await onAccount(await signIn(identity, password, isNew), isNew);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -105,15 +101,13 @@ export function Login({ onAccount, onBack, fresh = false }: { onAccount: (accoun
         <Text style={s.logo}>பேசலாம்</Text>
 
         <View style={s.card}>
-          {cloudReady && (
             <View style={s.tabs}>
-              {([[true, "I’m new"], [false, "I have an account"]] as const).map(([v, label]) => (
+              {([[true, "Sign up"], [false, "Log in"]] as const).map(([v, label]) => (
                 <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: isNew === v }} onPress={() => { setIsNew(v); setError(""); }} style={[s.tab, isNew === v && s.tabOn]}>
                   <Text style={[s.tabText, isNew === v && { color: PALETTE.white }]}>{label}</Text>
                 </Pressable>
               ))}
             </View>
-          )}
           <View style={s.tabs}>
             {([[true, "📱 Phone"], [false, "✉️ Email"]] as const).map(([v, label]) => (
               <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: byPhone === v }} onPress={() => { setByPhone(v); setError(""); }} style={[s.tab, byPhone === v && s.tabOn]}>
@@ -143,10 +137,10 @@ export function Login({ onAccount, onBack, fresh = false }: { onAccount: (accoun
           {!!error && <Text accessibilityLiveRegion="polite" style={s.error}>{error}</Text>}
           <View style={{ marginTop: 14 }}>
             <BouncyButton disabled={busy} onPress={() => void submit()} color={PALETTE.maroon} lipColor={PALETTE.maroonDark}>
-              <Text style={s.go}>{busy ? "Opening…" : cloudReady && !isNew ? "Log in" : cloudReady ? "Create my account" : "Open my profile"}</Text>
+              <Text style={s.go}>{busy ? "Opening…" : isNew ? "Sign up" : "Log in"}</Text>
             </BouncyButton>
           </View>
-          <Text style={s.small}>{cloudReady ? "Your progress follows you to any device." : "This opens a profile kept on this device. It cannot be opened on another phone or browser yet."}</Text>
+          <Text style={s.small}>{cloudReady ? "Your progress follows you to any device." : "Your profile is kept on this device, with no password. It cannot be opened on another phone or browser yet."}</Text>
         </View>
         <Pressable accessibilityRole="button" disabled={busy} style={s.guest} onPress={onBack}>
           <Text style={s.guestText}>← Back</Text>
@@ -196,8 +190,6 @@ const s = StyleSheet.create({
   brand: { flexDirection: "row", alignItems: "center", gap: 10 },
   name: { fontSize: 22, lineHeight: 36, fontWeight: "900", color: PALETTE.maroon },
   latin: { fontSize: 16, fontWeight: "700", color: PALETTE.inkMuted },
-  language: { marginLeft: "auto", minHeight: 44, justifyContent: "center" },
-  languageName: { fontSize: 15, lineHeight: 24, fontWeight: "800", color: PALETTE.indigo },
   promise: { fontSize: 31, lineHeight: 44, fontWeight: "900", color: PALETTE.maroon, marginTop: 12 },
   about: { fontSize: 16, lineHeight: 25, color: PALETTE.ink, marginTop: 6 },
   scene: { marginVertical: 12, gap: 8 },

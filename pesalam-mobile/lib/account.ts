@@ -53,9 +53,9 @@ export const loginEmail = (who: Identity, project = PROJECT) =>
   who.kind === "email" ? who.id : `${who.id.slice(1)}@phone.${project}.firebaseapp.com`;
 
 const MESSAGES: Record<string, string> = {
-  EMAIL_EXISTS: "This account already exists. Choose “I have an account”.",
+  EMAIL_EXISTS: "This account already exists. Choose “Log in”.",
   INVALID_LOGIN_CREDENTIALS: "That number or email and password do not match.",
-  EMAIL_NOT_FOUND: "No account yet. Choose “I’m new”.",
+  EMAIL_NOT_FOUND: "No account yet. Choose “Sign up”.",
   INVALID_PASSWORD: "That number or email and password do not match.",
   WEAK_PASSWORD: "Use at least 6 characters for the password.",
   TOO_MANY_ATTEMPTS_TRY_LATER: "Too many tries. Wait a few minutes and try again.",

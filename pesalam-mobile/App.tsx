@@ -11,7 +11,7 @@ import { CHAPTERS, BEATS, lessonOpen, nextStep as findNextStep, nodeDone, type C
 import {
   buy, canStart, finishLand, LESSON_FEE, openPurse, payForLesson, REWARD, rewardLesson, wearAvatar,
 } from "./lib/bank";
-import { ACCOUNT_KEY, GUEST, loadCloud, saveCloud, type Account } from "./lib/account";
+import { ACCOUNT_KEY, cloudReady, GUEST, loadCloud, saveCloud, type Account } from "./lib/account";
 import {
   adjustConfidence,
   finishTalk,
@@ -147,8 +147,12 @@ function PesalamApp({ onHome }: { onHome: (home: HomeLanguage) => void }) {
     })();
   }, []);
 
-  async function enter(next: Account) {
+  async function enter(next: Account, isNew?: boolean) {
     let mine = await readSaved(progressKey(next));
+    if (!cloudReady && next.id !== GUEST.id) {
+      if (isNew && mine) throw Error("This profile is already on this device. Choose “Log in”.");
+      if (!isNew && !mine) throw Error("No profile with this on this device yet. Choose “Sign up”.");
+    }
     if (!mine && next.id !== GUEST.id) {
       // Someone who tried the app first keeps what they learned.
       mine = await readSaved(STORAGE_KEY);
@@ -158,9 +162,7 @@ function PesalamApp({ onHome }: { onHome: (home: HomeLanguage) => void }) {
     const copy = cloud ? migrateProgress(cloud) : null;
     if (copy && copy.xp >= (mine?.xp ?? 0)) mine = copy; // XP only grows, so the larger one is newer.
     await AsyncStorage.setItem(ACCOUNT_KEY, JSON.stringify(next)).catch(() => {});
-    // The language chosen on the first screen comes along.
-    const start = mine ?? createInitialProgress(), { home, homeChosen } = progress.prefs;
-    setProgress(homeChosen ? { ...start, prefs: { ...start.prefs, home, homeChosen } } : start);
+    setProgress(mine ?? createInitialProgress()); // A new learner is asked for a language next.
     setAccount(next);
     setLoggingIn(false);
   }
@@ -169,7 +171,7 @@ function PesalamApp({ onHome }: { onHome: (home: HomeLanguage) => void }) {
     if (account) await saveCloud(account, progress).catch(() => {});
     await AsyncStorage.removeItem(ACCOUNT_KEY).catch(() => {});
     setAccount(null);
-    setProgress((prev) => keepLanguage(createInitialProgress(), prev));
+    setProgress(createInitialProgress());
     setTab("learn");
   }
 
@@ -333,13 +335,13 @@ function PesalamApp({ onHome }: { onHome: (home: HomeLanguage) => void }) {
   }
 
   if (!hydrated) return <View style={s.outer} />;
-  // Asked once, before anything else. Someone who already travels keeps the language they have.
+  if (!account) return <><StatusBar style="dark" /><Front onAccount={enter} /></>;
+  // Asked once, right after the login screen. Someone who already travels keeps the language they have.
   if (choosing || (!progress.prefs.homeChosen && !progress.avatar.id))
     return <><StatusBar style="dark" /><LanguageScreen value={choosing || progress.prefs.homeChosen ? progress.prefs.home : undefined}
       onPick={(id) => { playSfx("tap"); pickHome(id); setChoosing(false); }} onClose={choosing ? () => setChoosing(false) : undefined} /></>;
   // A guest logs in without losing their place: Back returns to the app, and what they learned comes along.
   if (loggingIn) return <><StatusBar style="dark" /><Login fresh onAccount={enter} onBack={() => setLoggingIn(false)} /></>;
-  if (!account) return <><StatusBar style="dark" /><InHomeLanguage><Front language={COIN[progress.prefs.home].name} onLanguage={() => setChoosing(true)} onAccount={enter} /></InHomeLanguage></>;
   if (!progress.avatar.id)
     return <InHomeLanguage><Beginning scrolls={progress.scrolls} onReady={(hero) => setProgress((prev) => wearAvatar(prev, hero))} /></InHomeLanguage>;
 
